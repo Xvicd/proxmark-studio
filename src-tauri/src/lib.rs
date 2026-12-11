@@ -1,0 +1,96 @@
+mod commands;
+mod state;
+
+use state::AppState;
+use tauri::Manager;
+
+pub fn run() {
+    let app = tauri::Builder::default()
+        .setup(|app| {
+            let state = AppState::new(app.handle().clone())
+                .expect("Не удалось инициализировать состояние PM3 Workbench");
+            app.manage(state);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::get_settings,
+            commands::save_settings,
+            commands::list_ports,
+            commands::pick_client_file,
+            commands::get_app_info,
+            commands::connect,
+            commands::disconnect,
+            commands::kill_session,
+            commands::get_session_state,
+            commands::run_command,
+            commands::write_mifare_restore,
+            commands::write_em410x,
+            commands::write_ndef,
+            commands::write_ndef_format,
+            commands::write_ndef_uri,
+            commands::write_ndef_record,
+            commands::safe_write_ndef_file,
+            commands::safe_write_ndef_record,
+            commands::safe_write_mifare,
+            commands::pick_data_file,
+            commands::pick_data_save_file,
+            commands::t5577_dump,
+            commands::trace_save,
+            commands::data_save,
+            commands::short_path,
+            commands::pick_ndef_file,
+            commands::pick_firmware_file,
+            commands::flash_firmware,
+            commands::run_interactive,
+            commands::send_terminal_line,
+            commands::finish_interactive,
+            commands::get_catalog,
+            commands::refresh_catalog,
+            commands::list_operations,
+            commands::clear_operations,
+            commands::list_dumps,
+            commands::delete_dump,
+            commands::read_dump,
+            commands::create_demo_dump,
+            commands::list_dictionaries,
+            commands::add_dictionary_text,
+            commands::pick_dictionary_file,
+            commands::import_dictionary_file,
+            commands::read_dictionary,
+            commands::delete_dictionary,
+            commands::list_builtin_recipes,
+            commands::list_recipes,
+            commands::save_recipe,
+            commands::delete_recipe,
+            commands::export_recipes,
+            commands::import_recipes,
+            commands::run_recipe,
+            commands::cancel_recipe,
+            commands::resume_recipe,
+            commands::open_data_dir,
+            commands::open_dump,
+            commands::open_url,
+            commands::fetch_text,
+            commands::list_cards,
+            commands::save_card,
+            commands::delete_card,
+            commands::compare_dumps,
+            commands::guess_dump,
+            commands::extract_dump_keys,
+            commands::save_dump_keys,
+            commands::export_dump_for_cu,
+        ])
+        .build(tauri::generate_context!())
+        .expect("Ошибка сборки Tauri-приложения");
+
+    app.run(|app_handle, event| {
+        if matches!(
+            event,
+            tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit
+        ) {
+            if let Some(state) = app_handle.try_state::<AppState>() {
+                state.shutdown();
+            }
+        }
+    });
+}

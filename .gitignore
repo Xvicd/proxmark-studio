@@ -1,0 +1,57 @@
+# Dependencies and build output
+/node_modules/
+/dist/
+/target/
+/src-tauri/target/
+/src-tauri/gen/
+*.pdb
+*.msi
+*.exe
+*.dll
+*.so
+*.dylib
+*.app
+*.dmg
+*.deb
+*.rpm
+*.AppImage
+*.zip
+*.7z
+*.tar.gz
+
+# Local runtime data
+/.proxmark3/
+/.pm3workbench/
+/dumps/
+/traces/
+/data/
+/dump/
+docs/generated/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+*.swp
+.DS_Store
+Thumbs.db
+
+# RFID dumps, traces, dictionaries and keys
+*.bin
+*.mfd
+*.eml
+*.trace
+*.pm3
+*.dic
+*.sqlite
+*.db
+
+# Secrets and local configuration
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx

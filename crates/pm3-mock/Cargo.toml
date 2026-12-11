@@ -1,0 +1,15 @@
+[package]
+name = "pm3-mock"
+version.workspace = true
+edition.workspace = true
+description = "Mock Iceman client used only by PM3 Workbench tests"
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "pm3-mock"
+path = "src/main.rs"
+
+[dev-dependencies]
+pm3-core = { path = "../pm3-core" }

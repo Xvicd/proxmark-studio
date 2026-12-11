@@ -1,0 +1,19 @@
+[package]
+name = "pm3-core"
+version.workspace = true
+edition.workspace = true
+description = "Core adapter, catalog, storage and dump tools for PM3 Workbench"
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+time = { version = "0.3", features = ["formatting", "local-offset"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+serialport = "4.10"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }

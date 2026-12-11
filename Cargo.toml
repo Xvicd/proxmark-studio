@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/pm3-core", "crates/pm3-mock", "src-tauri"]
+
+[workspace.package]
+version = "0.3.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+authors = ["Idris Gindullin"]
+repository = "https://github.com/idris-gindullin/pm3-workbench"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

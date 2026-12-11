@@ -1,0 +1,66 @@
+name: Bug report
+description: Сообщить о воспроизводимой ошибке PM3 Workbench
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за отчёт. Не прикладывайте реальные ключи, дампы рабочих карт,
+        UID и персональные данные. Для чувствительных проблем используйте
+        Security Advisories, а не публичный issue.
+  - type: input
+    id: app-version
+    attributes:
+      label: Версия приложения
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: input
+    id: client-version
+    attributes:
+      label: Версия Iceman-клиента / capabilities
+      placeholder: "v4.23346 / v11"
+  - type: dropdown
+    id: hardware
+    attributes:
+      label: Устройство
+      options:
+        - Proxmark3 Easy
+        - Proxmark3 RDV4
+        - Другое
+        - Не подключено
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Подключить...
+        2. Нажать...
+        3. Получить...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+  - type: textarea
+    id: actual
+    attributes:
+      label: Фактическое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи / вывод клиента
+      description: Удалите ключи, UID, пути и персональные данные.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Проверки
+      options:
+        - label: Я не прикладываю реальные ключи, дампы и персональные данные.
+          required: true
+        - label: Я проверил, что проблема не в Iceman-клиенте или прошивке.

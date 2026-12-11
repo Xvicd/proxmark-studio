@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PM3 Workbench",
+  "version": "0.3.0",
+  "identifier": "com.pm3workbench.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "PM3 Workbench",
+        "width": 1150,
+        "height": 640,
+        "minWidth": 960,
+        "minHeight": 580,
+        "center": true,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      "freezePrototype": true
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "Idris Gindullin",
+    "copyright": "Copyright © 2026 Idris Gindullin",
+    "category": "Utility",
+    "shortDescription": "Graphical workbench for Proxmark3",
+    "longDescription": "PM3 Workbench is a Windows desktop GUI for Proxmark3 Easy/RDV4. It drives the official Iceman client and adds Safe Write, dumps, recipes, diagnostics and RFID tools.",
+    "license": "GPL-3.0-or-later",
+    "licenseFile": "../LICENSE",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ]
+  }
+}

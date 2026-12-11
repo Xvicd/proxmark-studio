@@ -1,0 +1,227 @@
+import { useMemo, useState } from "react";
+import {
+  Box,
+  Cpu,
+  FileText,
+  KeyRound,
+  RefreshCw,
+  Upload,
+  X,
+} from "lucide-react";
+
+import { call } from "../api";
+import {
+  asciiOf,
+  bytesToHex,
+  chunkRows,
+  decodeBase64,
+  parseMifareBlocks,
+  parseMifareInfo,
+} from "../lib/dump";
+import type { DumpContent } from "../types";
+
+type Props = {
+  dump: DumpContent;
+  t: (key: string) => string;
+  onClose: () => void;
+};
+
+type Tab = "hex" | "blocks" | "details";
+
+export default function DumpViewer({ dump, t, onClose }: Props) {
+  const [tab, setTab] = useState<Tab>("hex");
+  const [exporting, setExporting] = useState(false);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const bytes = useMemo(() => decodeBase64(dump.data_b64), [dump.data_b64]);
+  const rows = useMemo(() => chunkRows(bytes, 16), [bytes]);
+  const blocks = useMemo(() => parseMifareBlocks(bytes), [bytes]);
+  const info = useMemo(() => parseMifareInfo(bytes), [bytes]);
+  const canExportCu = bytes.length >= 16 && bytes.length % 16 === 0;
+
+  const exportForCu = async () => {
+    setExporting(true);
+    setExportMessage(null);
+    setExportError(null);
+    try {
+      const path = await call<string | null>("export_dump_for_cu", {
+        path: dump.path,
+      });
+      if (path) {
+        setExportMessage(t("library.exportCuSaved").replace("{path}", path));
+      }
+    } catch (cause) {
+      setExportError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  return (
+    <section className="card dump-viewer">
+      <div className="card-head">
+        <div>
+          <h3>
+            <FileText size={17} /> {dump.name}
+          </h3>
+          <p className="muted">
+            {bytes.length} B · {dump.path}
+          </p>
+        </div>
+        <div className="actions">
+          {canExportCu && (
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={() => void exportForCu()}
+              disabled={exporting}
+              title={t("library.exportCuHint")}
+            >
+              {exporting ? (
+                <RefreshCw className="spin" size={14} />
+              ) : (
+                <Upload size={14} />
+              )}
+              {t("library.exportCu")}
+            </button>
+          )}
+          <button type="button" className="btn ghost small" onClick={onClose}>
+            <X size={15} />
+            {t("common.close")}
+          </button>
+        </div>
+      </div>
+
+      {exportMessage && <p className="callout success">{exportMessage}</p>}
+      {exportError && <p className="callout warning">{exportError}</p>}
+
+      <div className="tabs">
+        <button
+          type="button"
+          className={tab === "hex" ? "active" : ""}
+          onClick={() => setTab("hex")}
+        >
+          <Box size={14} />
+          HEX
+        </button>
+        <button
+          type="button"
+          className={tab === "blocks" ? "active" : ""}
+          onClick={() => setTab("blocks")}
+        >
+          <Cpu size={14} />
+          {t("library.blocks")}
+        </button>
+        <button
+          type="button"
+          className={tab === "details" ? "active" : ""}
+          onClick={() => setTab("details")}
+        >
+          <KeyRound size={14} />
+          {t("library.details")}
+        </button>
+      </div>
+
+      {tab === "hex" && (
+        <div className="hex-view">
+          <div className="hex-head">
+            <span>OFFSET</span>
+            <span>00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F</span>
+            <span>ASCII</span>
+          </div>
+          {rows.map((row) => {
+            const blockIndex = Math.floor(row.offset / 16);
+            return (
+              <div
+                className={`hex-row ${
+                  blockIndex > 0 && blockIndex % 4 === 3 ? "trailer" : ""
+                }`}
+                key={row.offset}
+              >
+                <span className="hex-offset">
+                  {row.offset.toString(16).padStart(8, "0").toUpperCase()}
+                </span>
+                <span className="hex-bytes">{bytesToHex(row.bytes)}</span>
+                <span className="hex-ascii">{asciiOf(row.bytes)}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === "blocks" && (
+        <div className="dump-blocks">
+          {blocks.map((block) => (
+            <div className={`dump-block ${block.kind}`} key={block.index}>
+              <div className="block-head">
+                <span className="block-index">
+                  #{block.index.toString().padStart(3, "0")}
+                </span>
+                <span className="block-kind">
+                  {block.kind === "manufacturer"
+                    ? t("library.manufacturer")
+                    : block.kind === "trailer"
+                      ? t("library.trailer")
+                      : t("library.data")}
+                </span>
+                <code>{bytesToHex(block.bytes)}</code>
+                <span className="block-ascii">{asciiOf(block.bytes)}</span>
+              </div>
+              {block.kind === "trailer" && (
+                <div className="block-keys">
+                  <span>
+                    Key A <code>{block.keyA}</code>
+                  </span>
+                  <span>
+                    Access <code>{block.accessBits}</code>
+                  </span>
+                  <span>
+                    Key B <code>{block.keyB}</code>
+                  </span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "details" && (
+        <div className="dump-details">
+          {info ? (
+            <>
+              <div className="info-grid">
+                <div className="info-item">
+                  <span>UID</span>
+                  <strong>{info.uid}</strong>
+                </div>
+                <div className="info-item">
+                  <span>BCC</span>
+                  <strong>{info.bcc}</strong>
+                </div>
+                <div className="info-item">
+                  <span>SAK</span>
+                  <strong>{info.sak}</strong>
+                </div>
+                <div className="info-item">
+                  <span>ATQA</span>
+                  <strong>{info.atqa}</strong>
+                </div>
+                <div className="info-item">
+                  <span>{t("common.size")}</span>
+                  <strong>{info.size}</strong>
+                </div>
+                <div className="info-item">
+                  <span>{t("library.sectors")}</span>
+                  <strong>{info.sectors}</strong>
+                </div>
+              </div>
+              <p className="hint">{t("library.dumpHint")}</p>
+            </>
+          ) : (
+            <p className="muted">{t("library.notMifare")}</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

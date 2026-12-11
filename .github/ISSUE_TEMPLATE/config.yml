@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/idris-gindullin/pm3-workbench/security/advisories/new
+    about: Не создавайте публичный issue для уязвимостей. Используйте приватный advisory.
+  - name: Iceman / Proxmark3
+    url: https://github.com/RfidResearchGroup/proxmark3/issues
+    about: Ошибки самого клиента, прошивки и официальных словарей.

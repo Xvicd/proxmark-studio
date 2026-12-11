@@ -1,0 +1,54 @@
+{
+  "name": "pm3-workbench",
+  "private": true,
+  "version": "0.3.0",
+  "description": "Graphical workbench for Proxmark3 with Safe Write, dumps, recipes, diagnostics and an Iceman client adapter.",
+  "license": "GPL-3.0-or-later",
+  "author": "Idris Gindullin",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/idris-gindullin/pm3-workbench.git"
+  },
+  "homepage": "https://github.com/idris-gindullin/pm3-workbench",
+  "bugs": {
+    "url": "https://github.com/idris-gindullin/pm3-workbench/issues"
+  },
+  "keywords": [
+    "proxmark3",
+    "rfid",
+    "nfc",
+    "mifare",
+    "ntag",
+    "t5577",
+    "iceman",
+    "tauri"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:dev": "powershell -ExecutionPolicy Bypass -File scripts/tauri.ps1 dev",
+    "tauri:build": "powershell -ExecutionPolicy Bypass -File scripts/tauri.ps1 build",
+    "check": "powershell -ExecutionPolicy Bypass -File scripts/check.ps1",
+    "format": "cargo fmt --all"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.2"
+  }
+}
