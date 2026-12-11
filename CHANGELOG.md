@@ -3,22 +3,6 @@
 Все заметные изменения проекта. Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
 версии — [Semantic Versioning](https://semver.org/lang/ru/).
 
-## [Unreleased]
-
-### Добавлено
-
-- GitHub-обвязка: CI, security audit, Dependabot, шаблоны issue/PR, политика безопасности.
-- Строгий CSP и `freezePrototype` для WebView2.
-- Загрузка словарей и релизов GitHub через Rust-прокси с проверкой URL, редиректов и размера ответа.
-- Проверка файлов прошивки: расширение `.elf`/`.bin`, размер до 4 МБ.
-- `README.en.md`, индекс документации, install/troubleshooting/FAQ/compatibility/roadmap.
-
-### Изменено
-
-- Сохранение T5577-дампа, trace и сигналов идёт через временное имя в HOME клиента и копирование в выбранный путь.
-- Safe Write MIFARE без key-файла автоматически создаёт временный key-файл с `FFFFFFFFFFFF`.
-- `cargo fmt` и `cargo clippy -D warnings` проходят без предупреждений.
-
 ## [0.3.0] — 2026-12-11
 
 ### Добавлено
@@ -33,12 +17,21 @@
 - Диагностические карточки по `hw tune`, `hf search`, `lf search`.
 - Каталог из 1024 команд Iceman v4.23346 и 1025 записей справки.
 - RU/EN, тёмная/светлая темы, прокручиваемый сайдбар.
+- GitHub-обвязка: CI, RustSec/npm audit, Dependabot, шаблоны issue/PR, политика безопасности.
+- Строгий CSP и `freezePrototype` для WebView2; сетевые загрузки через Rust-прокси (HTTPS, блокировка приватных адресов, лимит 4 МБ).
+- Проверка файлов прошивки: расширение `.elf`/`.bin`, размер до 4 МБ.
+- Первый запуск показывает предупреждение о работе с реальными метками.
+- `README.en.md`, индекс документации, install/troubleshooting/FAQ/compatibility/roadmap, скриншоты.
 
 ### Изменено
 
 - Клиент, bootrom и прошивка обновлены до **v4.23346** (capabilities **v11**).
 - Запись NDEF переведена на `nfc type2 write`; чтение — `hf mfu ndefread`.
 - T5577 пишется с `--verify`; блок 0 и пароль помечены как опасные.
+- Сохранение T5577-дампа, trace и сигналов идёт через временное имя в HOME клиента и копирование в выбранный путь.
+- Safe Write MIFARE без key-файла автоматически создаёт временный key-файл с `FFFFFFFFFFFF`.
+- Внутренние метки времени переведены с `chrono` на `time`.
+- `cargo fmt` и `cargo clippy -D warnings` проходят без предупреждений.
 
 ### Исправлено
 
@@ -49,8 +42,9 @@
 
 ### Безопасность
 
-- `npm audit --omit=dev` — 0 уязвимостей.
-- Опасные команды требуют подтверждения в UI.
+- `npm audit --omit=dev` — 0 уязвимостей; `cargo audit` — 0 уязвимостей, transitive `chrono` warning подавлен в `.cargo/audit.toml`.
+- Строгий CSP с script hash, `freezePrototype`, сетевые загрузки только по HTTPS через Rust-прокси.
+- Опасные команды требуют подтверждения в UI; первый запуск показывает предупреждение.
 - OFFLINE-гард и проверка capabilities.
 
 ## [0.2.0] — 2026-12-10
