@@ -5,7 +5,7 @@
 Метаданные сейчас используют:
 
 ```text
-https://github.com/idris-gindullin/pm3-workbench
+https://github.com/idris-gindullin/proxmark-studio
 ```
 
 Если ваш GitHub-логин или имя репозитория другие, замените URL в:
@@ -26,7 +26,7 @@ git status
 
 - `target/`, `node_modules/`, `dist/`;
 - `*.bin`, `*.trace`, `*.pm3`, `*.mfd`, `*.dic`;
-- `.proxmark3/`, `.pm3workbench/`, логи;
+- `.proxmark3/`, `.proxmarkstudio/`, логи;
 - установщики `.exe`/`.msi` (они должны быть в Releases, не в git).
 
 `.gitignore` уже это исключает. Если нужен файл, который случайно игнорируется,
@@ -35,15 +35,15 @@ git status
 ## 3. Первый коммит
 
 ```powershell
-git commit -m "chore: prepare PM3 Workbench 0.3.0 for public release"
+git commit -m "chore: prepare Proxmark Studio 0.3.0 for public release"
 git branch -M main
-git remote add origin https://github.com/<owner>/pm3-workbench.git
+git remote add origin https://github.com/<owner>/proxmark-studio.git
 git push -u origin main
 ```
 
 ## 4. Настройки репозитория
 
-- Description: `Graphical workbench for Proxmark3 with Safe Write, dumps, recipes and diagnostics.`
+- Description: `Graphical studio for Proxmark3 with Safe Write, dumps, recipes and diagnostics.`
 - Topics: `proxmark3`, `rfid`, `nfc`, `mifare`, `ntag`, `t5577`, `tauri`, `iceman`.
 - Включите **Actions**, **Dependabot alerts**, **Private vulnerability reporting**.
 - Включите **Require a pull request before merging** для `main`.
@@ -55,8 +55,8 @@ git push -u origin main
 2. Проверьте `hw version`, `hw tune`, Safe Write на тестовой метке.
 3. Создайте тег `v0.3.0` и GitHub Release.
 4. Приложите:
-   - `PM3 Workbench_0.3.0_x64-setup.exe`
-   - `PM3 Workbench_0.3.0_x64_en-US.msi`
+   - `Proxmark Studio_0.3.0_x64-setup.exe`
+   - `Proxmark Studio_0.3.0_x64_en-US.msi`
    - `SHA256SUMS.txt`
 5. Не прикладывайте клиент Iceman и прошивку, если не готовы выполнить требования GPL
    и не хотите поддерживать их распространение. Ссылайтесь на upstream.
@@ -64,7 +64,7 @@ git push -u origin main
 Пример SHA256:
 
 ```powershell
-Get-FileHash "PM3 Workbench_0.3.0_x64-setup.exe" -Algorithm SHA256
+Get-FileHash "Proxmark Studio_0.3.0_x64-setup.exe" -Algorithm SHA256
 ```
 
 ## 6. Скриншоты

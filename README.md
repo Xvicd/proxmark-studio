@@ -1,6 +1,6 @@
-# PM3 Workbench
+# Proxmark Studio
 
-[![CI](https://github.com/idris-gindullin/pm3-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/idris-gindullin/pm3-workbench/actions/workflows/ci.yml)
+[![CI](https://github.com/idris-gindullin/proxmark-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/idris-gindullin/proxmark-studio/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-lightgrey.svg)](#требования)
 [![Version](https://img.shields.io/badge/version-0.3.0-green.svg)](CHANGELOG.md)
@@ -45,7 +45,7 @@
 
 ### Из релиза
 
-1. Скачайте `PM3 Workbench_0.3.0_x64-setup.exe` или `.msi` из Releases.
+1. Скачайте `Proxmark Studio_0.3.0_x64-setup.exe` или `.msi` из Releases.
 2. Установите и запустите.
 3. Укажите путь к `proxmark3.exe` и COM-порт в настройках.
 4. Подключитесь и обновите каталог команд.
@@ -105,8 +105,8 @@ npm run tauri:build
 ## Структура
 
 ```text
-crates/pm3-core     # адаптер клиента, каталог, SQLite, дампы, рецепты
-crates/pm3-mock     # mock-клиент только для автотестов
+crates/proxmark-studio-core     # адаптер клиента, каталог, SQLite, дампы, рецепты
+crates/proxmark-studio-mock     # mock-клиент только для автотестов
 src-tauri           # Tauri-команды, состояние, Safe Write
 src                 # React UI
 docs                # документация
@@ -122,7 +122,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 npm audit --omit=dev
 ```
 
-`pm3-mock` используется только в тестах и не входит в поставку. Для реальной работы нужен Iceman-клиент.
+`proxmark-studio-mock` используется только в тестах и не входит в поставку. Для реальной работы нужен Iceman-клиент.
 
 ## Лицензия
 

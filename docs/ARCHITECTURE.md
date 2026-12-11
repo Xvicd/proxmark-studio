@@ -1,4 +1,4 @@
-# Архитектура PM3 Workbench
+# Архитектура Proxmark Studio
 
 ## Принцип
 
@@ -11,7 +11,7 @@ React UI
 src-tauri (state, commands, event bridge)
   │
   ▼
-pm3-core
+proxmark-studio-core
   ├─ adapter   — процесс клиента, пайпы, sentinel, таймауты
   ├─ catalog   — разбор `-t` / `--fulltext`
   ├─ ndef      — сборка Text/URI/vCard/WiFi NDEF-записей
@@ -26,7 +26,7 @@ proxmark3.exe (Iceman)  ──USB CDC──  Proxmark3
 ## Протокол обмена
 
 1. Клиент запускается с `-p <COM> -f --incognito` (при необходимости `-w`, `-b`, дополнительные аргументы).
-2. Рабочий каталог — папка клиента. Для реального клиента `HOME` указывает в `.pm3workbench` рядом с клиентом, потому что Windows-сборка Iceman создаёт `.proxmark3` только под своей установкой; mock используется только автотестами.
+2. Рабочий каталог — папка клиента. Для реального клиента `HOME` указывает в `.proxmarkstudio` рядом с клиентом, потому что Windows-сборка Iceman создаёт `.proxmark3` только под своей установкой; mock используется только автотестами.
 3. Каждая обычная команда отправляется одной строкой. Сразу за ней отправляется `rem __WB_DONE_<id>__`.
 4. Клиент печатает `[+] ... remark: __WB_DONE_<id>__`; адаптер по этой строке понимает, что команда завершилась.
 5. Весь вывод проходит очистку ANSI и попадает в UI. Эхо `pm3 --> ...` помечается отдельно и скрывается в консоли.
@@ -58,7 +58,7 @@ proxmark3.exe (Iceman)  ──USB CDC──  Proxmark3
 
 ## Хранилище
 
-SQLite в `%LOCALAPPDATA%\PM3 Workbench\pm3workbench.db`:
+SQLite в `%LOCALAPPDATA%\Proxmark Studio\proxmarkstudio.db`:
 
 - `settings` — JSON настроек;
 - `operations` — журнал команд: статус, время, длительность, результат/ошибка;

@@ -2,8 +2,8 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use pm3_core::adapter::{EventSink, Pm3Event, Pm3Session};
-use pm3_core::models::AppSettings;
+use proxmark_studio_core::adapter::{EventSink, Pm3Event, Pm3Session};
+use proxmark_studio_core::models::AppSettings;
 
 struct TestSink {
     events: Mutex<Vec<Pm3Event>>,
@@ -46,7 +46,7 @@ fn runs_commands_through_mock_client() {
     let sink = Arc::new(TestSink::new());
     let data_dir = std::env::temp_dir().join(format!("pm3wb-test-{}", std::process::id()));
     let settings = AppSettings {
-        client_path: env!("CARGO_BIN_EXE_pm3-mock").to_string(),
+        client_path: env!("CARGO_BIN_EXE_proxmark-studio-mock").to_string(),
         use_mock: true,
         ..AppSettings::default()
     };

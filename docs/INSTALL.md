@@ -12,14 +12,14 @@
 
 ## Установка из релиза
 
-1. Скачайте `PM3 Workbench_0.3.0_x64-setup.exe` или `.msi` из GitHub Releases.
-2. Запустите установщик. Установка в `%LOCALAPPDATA%\PM3 Workbench` не требует прав администратора.
+1. Скачайте `Proxmark Studio_0.3.0_x64-setup.exe` или `.msi` из GitHub Releases.
+2. Запустите установщик. Установка в `%LOCALAPPDATA%\Proxmark Studio` не требует прав администратора.
 3. Если Windows SmartScreen предупреждает о неизвестном издателе — установщик пока не подписан.
    Сверьте SHA256 с релизом.
-4. Запустите **PM3 Workbench**.
+4. Запустите **Proxmark Studio**.
 5. При первом запуске примите предупреждение: приложение работает с реальными метками, используйте только свои и делайте backup.
 
-Портативный `pm3-workbench.exe` можно запускать без установки, но ему всё равно нужен WebView2.
+Портативный `proxmark-studio.exe` можно запускать без установки, но ему всё равно нужен WebView2.
 
 ## Настройка клиента
 
@@ -30,11 +30,11 @@
 5. Откройте **Команды** → **Обновить каталог**. Приложение выполнит `proxmark3.exe -t` и `--fulltext`.
 6. Проверьте, что версии клиента, bootrom и прошивки совпадают, а capabilities — `v11`.
 
-Если путь в настройках пуст, приложение использует переменную окружения `PM3_WORKBENCH_CLIENT`.
+Если путь в настройках пуст, приложение использует переменную окружения `PROXMARK_STUDIO_CLIENT`.
 
-Клиент запускается с `HOME` в `<папка клиента>\.pm3workbench`, `--incognito` и окружением
+Клиент запускается с `HOME` в `<папка клиента>\.proxmarkstudio`, `--incognito` и окружением
 `PATH`/`QT_PLUGIN_PATH` из Windows-сборки Iceman. Логи клиента лежат в
-`<папка клиента>\.pm3workbench\.proxmark3\logs`.
+`<папка клиента>\.proxmarkstudio\.proxmark3\logs`.
 
 ## Сборка из исходников
 
@@ -56,7 +56,7 @@ npm run tauri:build
 
 Готовые файлы:
 
-- `target\x86_64-pc-windows-gnu\release\pm3-workbench.exe`
+- `target\x86_64-pc-windows-gnu\release\proxmark-studio.exe`
 - `target\x86_64-pc-windows-gnu\release\bundle\msi\`
 - `target\x86_64-pc-windows-gnu\release\bundle\nsis\`
 
@@ -65,8 +65,11 @@ npm run tauri:build
 ## Данные приложения
 
 - Настройки, база SQLite, словари, дампы, trace и журнал операций:
-  `%LOCALAPPDATA%\PM3 Workbench`.
-- Логи и кэш клиента: `<папка клиента>\.pm3workbench`.
+  `%LOCALAPPDATA%\Proxmark Studio`.
+- При первом запуске после переименования данные из `%LOCALAPPDATA%\PM3 Workbench`
+  копируются в новый каталог, если новой базы ещё нет. Старый каталог не удаляется
+  автоматически.
+- Логи и кэш клиента: `<папка клиента>\.proxmarkstudio`.
 - Удаление приложения не удаляет пользовательские дампы и базы. Удалите папку вручную,
   если хотите очистить всё.
 

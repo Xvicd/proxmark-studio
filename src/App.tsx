@@ -79,7 +79,7 @@ export default function App() {
   const [browser] = useState(() => !isTauri());
   const [showDisclaimer, setShowDisclaimer] = useState(() => {
     try {
-      return window.localStorage.getItem("pm3workbench.disclaimer") !== "1";
+      return window.localStorage.getItem("proxmarkstudio.disclaimer") !== "1";
     } catch {
       return true;
     }
@@ -87,7 +87,7 @@ export default function App() {
 
   const acceptDisclaimer = useCallback(() => {
     try {
-      window.localStorage.setItem("pm3workbench.disclaimer", "1");
+      window.localStorage.setItem("proxmarkstudio.disclaimer", "1");
     } catch {
       // localStorage may be unavailable; still close the dialog for this session.
     }

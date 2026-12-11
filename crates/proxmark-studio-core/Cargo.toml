@@ -1,8 +1,8 @@
 [package]
-name = "pm3-core"
+name = "proxmark-studio-core"
 version.workspace = true
 edition.workspace = true
-description = "Core adapter, catalog, storage and dump tools for PM3 Workbench"
+description = "Core adapter, catalog, storage and dump tools for Proxmark Studio"
 license.workspace = true
 authors.workspace = true
 repository.workspace = true

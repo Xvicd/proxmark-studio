@@ -5,13 +5,14 @@
 ## Готово и проверено
 
 - Tauri 2 + React + TypeScript + Rust-ядро.
+- Проект переименован в **Proxmark Studio**: пакеты, установщики, UI, документация и URL; данные мигрируют из `%LOCALAPPDATA%\PM3 Workbench`.
 - Реальный `proxmark3.exe` проверен с Proxmark3 Easy на COM8: `hw version`, `hw status`, `hw tune`, `hf search`, `hf mf info`, `hf mf chk` по словарю, `hf mf autopwn` с сохранением дампа, `lf em 410x clone` на T5577.
 - T5577 на реальном устройстве: `lf t55xx detect`, `dump`, `read`, `write -b 3 --verify`, `restore`; дамп после restore совпал с backup.
 - Клиент, bootrom и прошивка обновлены до **v4.23346** (capabilities **v11**). Образы собраны из исходников v4.23346 и прошиты одной сессией; после обновления `hw version`, `hw status`, `hw tune`, `hf search` проходят.
-- Демо-режим удалён из интерфейса и поставки; `pm3-mock` остаётся только для автотестов.
+- Демо-режим удалён из интерфейса и поставки; `proxmark-studio-mock` остаётся только для автотестов.
 - Реальный клиент `proxmark3.exe` v4.23346:
   - запуск с окружением `setup.bat` (`PATH`, `QT_PLUGIN_PATH`);
-  - `HOME` в `.pm3workbench` рядом с клиентом;
+  - `HOME` в `.proxmarkstudio` рядом с клиентом;
   - `--incognito`, `-f`, `-p` и дополнительные аргументы;
   - OFFLINE-режим определяется и показывается в UI;
   - `hw version` выполняется, ответ и статус задачи приходят в UI.
@@ -43,7 +44,7 @@
 - Карты: побайтовое сравнение двух дампов с подсветкой изменённых байт, карточки карт в SQLite, извлечение ключей MIFARE из дампа в словарь.
 - Экспорт дампа MIFARE Classic в JSON для Chameleon Ultra GUI (кнопка «В CU GUI»).
 - Сборка:
-  - `pm3-workbench.exe` (portable);
+  - `proxmark-studio.exe` (portable);
   - MSI и NSIS-установщик.
 
 ## Новые команды v4.23346

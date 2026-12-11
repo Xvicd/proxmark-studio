@@ -1,8 +1,8 @@
-# PM3 Workbench
+# Proxmark Studio
 
 [Русская версия](README.md) · [Documentation](docs/README.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-A Windows desktop workbench for **Proxmark3 Easy / RDV4**. It does not reimplement RFID protocols: it drives the official **Iceman** client (`proxmark3.exe`) over stdin/stdout and adds a UI, Safe Write, dumps, recipes, diagnostics and RFID tools.
+A Windows desktop studio for **Proxmark3 Easy / RDV4**. It does not reimplement RFID protocols: it drives the official **Iceman** client (`proxmark3.exe`) over stdin/stdout and adds a UI, Safe Write, dumps, recipes, diagnostics and RFID tools.
 
 > Use only your own tags and authorized systems. Make a backup before writing. A wrong sector trailer, T5577 block 0 or firmware image can brick a card or device.
 
@@ -38,7 +38,7 @@ The Iceman client and firmware are **not bundled**; they are separate GPL-3.0 co
 
 From a release:
 
-1. Download `PM3 Workbench_0.3.0_x64-setup.exe` or `.msi`.
+1. Download `Proxmark Studio_0.3.0_x64-setup.exe` or `.msi`.
 2. Install and launch.
 3. Set the `proxmark3.exe` path and COM port.
 4. Connect and refresh the command catalog.
@@ -87,7 +87,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 npm audit --omit=dev
 ```
 
-`pm3-mock` is test-only and is not shipped.
+`proxmark-studio-mock` is test-only and is not shipped.
 
 ## License
 

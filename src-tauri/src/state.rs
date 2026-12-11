@@ -3,12 +3,12 @@ use std::path::PathBuf;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex};
 
-use pm3_core::adapter::{EventSink, Pm3Event, Pm3Session};
-use pm3_core::catalog::builtin_catalog;
-use pm3_core::models::{AppSettings, CatalogResult, SessionState};
-use pm3_core::paths;
-use pm3_core::recipes::RunControl;
-use pm3_core::storage::Storage;
+use proxmark_studio_core::adapter::{EventSink, Pm3Event, Pm3Session};
+use proxmark_studio_core::catalog::builtin_catalog;
+use proxmark_studio_core::models::{AppSettings, CatalogResult, SessionState};
+use proxmark_studio_core::paths;
+use proxmark_studio_core::recipes::RunControl;
+use proxmark_studio_core::storage::Storage;
 use tauri::{AppHandle, Emitter};
 
 pub struct JobRecord {
@@ -32,6 +32,7 @@ pub struct AppState {
 impl AppState {
     pub fn new(app: AppHandle) -> Result<Self, String> {
         let data_dir = paths::app_data_dir();
+        paths::migrate_legacy_data(&data_dir);
         std::fs::create_dir_all(&data_dir)
             .map_err(|e| format!("Не удалось создать каталог данных: {e}"))?;
         let dumps_dir = paths::dumps_dir(&data_dir);
@@ -41,7 +42,7 @@ impl AppState {
         std::fs::create_dir_all(&dictionaries_dir)
             .map_err(|e| format!("Не удалось создать каталог словарей: {e}"))?;
 
-        let storage = Storage::open(&data_dir.join("pm3workbench.db"))
+        let storage = Storage::open(&data_dir.join("proxmarkstudio.db"))
             .map_err(|e| format!("Не удалось открыть базу: {e}"))?;
         let settings = storage
             .load_settings()

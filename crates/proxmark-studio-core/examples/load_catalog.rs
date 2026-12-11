@@ -7,7 +7,7 @@ fn main() {
     };
     let full = env::args().any(|arg| arg == "full");
     let started = std::time::Instant::now();
-    match pm3_core::catalog::load_catalog(std::path::Path::new(&path), full) {
+    match proxmark_studio_core::catalog::load_catalog(std::path::Path::new(&path), full) {
         Ok(result) => {
             let with_help = result.commands.iter().filter(|c| c.help.is_some()).count();
             println!(

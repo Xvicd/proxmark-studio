@@ -8,7 +8,7 @@ pub fn run() {
     let app = tauri::Builder::default()
         .setup(|app| {
             let state = AppState::new(app.handle().clone())
-                .expect("Не удалось инициализировать состояние PM3 Workbench");
+                .expect("Не удалось инициализировать состояние Proxmark Studio");
             app.manage(state);
             Ok(())
         })

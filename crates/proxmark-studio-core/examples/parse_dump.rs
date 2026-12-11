@@ -6,7 +6,7 @@ fn main() {
         return;
     };
     let text = std::fs::read_to_string(&path).expect("read command dump");
-    let commands = pm3_core::catalog::parse_command_dump(&text);
+    let commands = proxmark_studio_core::catalog::parse_command_dump(&text);
     let leaves = commands.iter().filter(|command| !command.is_group).count();
     let groups = commands.iter().filter(|command| command.is_group).count();
     println!(
@@ -24,7 +24,7 @@ fn main() {
 
     if let Some(fulltext_path) = env::args().nth(2) {
         let fulltext = std::fs::read_to_string(fulltext_path).expect("read fulltext");
-        let help = pm3_core::catalog::parse_fulltext(&fulltext);
+        let help = proxmark_studio_core::catalog::parse_fulltext(&fulltext);
         println!("fulltext entries: {}", help.len());
         for (path, entry) in help.iter().take(8) {
             println!(

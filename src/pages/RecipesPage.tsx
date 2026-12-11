@@ -33,7 +33,7 @@ type Props = {
   t: (key: string) => string;
 };
 
-const STORAGE_LEGACY_KEY = "pm3workbench.recipes";
+const STORAGE_LEGACY_KEY = "proxmarkstudio.recipes";
 
 type RunStep = {
   status: string;

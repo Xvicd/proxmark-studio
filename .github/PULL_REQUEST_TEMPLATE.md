@@ -9,7 +9,7 @@
 - [ ] `cargo clippy --workspace --all-targets -- -D warnings`
 - [ ] `npm audit --omit=dev`
 - [ ] Проверено на реальном устройстве (укажите версию Iceman, capabilities и метку)
-- [ ] Проверено только на `pm3-mock`
+- [ ] Проверено только на `proxmark-studio-mock`
 
 ## Безопасность
 

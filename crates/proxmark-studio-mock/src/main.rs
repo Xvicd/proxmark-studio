@@ -14,21 +14,21 @@ fn main() {
         return;
     }
     if args.iter().any(|a| a == "-v" || a == "--version") {
-        println!("PM3 Workbench mock client v0.3.0");
+        println!("Proxmark Studio mock client v0.3.0");
         return;
     }
     if args.iter().any(|a| a == "-h" || a == "--help") {
-        println!("pm3-mock [-t|--fulltext|-v]");
+        println!("proxmark-studio-mock [-t|--fulltext|-v]");
         return;
     }
 
     println!();
     println!(" [ Proxmark3 RFID instrument ]");
-    println!(" [=] PM3 Workbench mock client");
+    println!(" [=] Proxmark Studio mock client");
     println!(" [=] Client version: v4.23346 (mock)");
     println!(" [=] Firmware:      v4.23346 (mock)");
     println!(" [=] Capabilities:  v11");
-    println!(" [=] Type `help` or use the PM3 Workbench catalog.");
+    println!(" [=] Type `help` or use the Proxmark Studio catalog.");
     println!();
     flush();
 
@@ -255,7 +255,7 @@ fn respond(command: &str) -> String {
     }
 
     if lower == "help" || lower.starts_with("help ") {
-        return "Use the command catalog in PM3 Workbench. Try `hw version`, `hf search`, `lf search`.\n".to_string();
+        return "Use the command catalog in Proxmark Studio. Try `hw version`, `hf search`, `lf search`.\n".to_string();
     }
 
     format!("[-] Unknown command: {command}\n")
@@ -295,9 +295,9 @@ fn write_fake_dump(path: &PathBuf) -> io::Result<()> {
 }
 
 fn command_dump() -> String {
-    include_str!("../../pm3-core/assets/pm3-commands-v4.23346.txt").to_string()
+    include_str!("../../proxmark-studio-core/assets/pm3-commands-v4.23346.txt").to_string()
 }
 
 fn full_help() -> String {
-    include_str!("../../pm3-core/assets/pm3-fulltext-v4.23346.txt").to_string()
+    include_str!("../../proxmark-studio-core/assets/pm3-fulltext-v4.23346.txt").to_string()
 }

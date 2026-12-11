@@ -11,12 +11,73 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 pub fn app_data_dir() -> PathBuf {
     if let Ok(local) = std::env::var("LOCALAPPDATA") {
-        return PathBuf::from(local).join("PM3 Workbench");
+        return PathBuf::from(local).join("Proxmark Studio");
     }
     if let Ok(home) = std::env::var("USERPROFILE") {
-        return PathBuf::from(home).join(".pm3-workbench");
+        return PathBuf::from(home).join(".proxmark-studio");
     }
-    PathBuf::from(".pm3-workbench")
+    PathBuf::from(".proxmark-studio")
+}
+
+/// One-time migration from the old PM3 Workbench data directory.
+/// Copies only user data (database, dumps, dictionaries, traces, client home),
+/// never the old executable or uninstaller.
+pub fn migrate_legacy_data(new_dir: &Path) {
+    let Some(local) = std::env::var_os("LOCALAPPDATA") else {
+        return;
+    };
+    let old_dir = PathBuf::from(local).join("PM3 Workbench");
+    if old_dir == new_dir || !old_dir.is_dir() {
+        return;
+    }
+    let new_db = new_dir.join("proxmarkstudio.db");
+    let old_db = old_dir.join("pm3workbench.db");
+    if new_db.exists() || !old_db.is_file() {
+        return;
+    }
+
+    let _ = std::fs::create_dir_all(new_dir);
+    for suffix in ["", "-shm", "-wal"] {
+        let source = old_dir.join(format!("pm3workbench.db{suffix}"));
+        let target = new_dir.join(format!("proxmarkstudio.db{suffix}"));
+        if source.is_file() && !target.exists() {
+            let _ = std::fs::copy(source, target);
+        }
+    }
+    for name in [
+        "dumps",
+        "dictionaries",
+        "traces",
+        ".pm3workbench",
+        ".proxmark3",
+    ] {
+        let source = old_dir.join(name);
+        let target = new_dir.join(if name == ".pm3workbench" {
+            ".proxmarkstudio"
+        } else {
+            name
+        });
+        copy_dir_all(&source, &target);
+    }
+}
+
+fn copy_dir_all(source: &Path, target: &Path) {
+    if !source.is_dir() {
+        return;
+    }
+    let _ = std::fs::create_dir_all(target);
+    let Ok(entries) = std::fs::read_dir(source) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let destination = target.join(entry.file_name());
+        if path.is_dir() {
+            copy_dir_all(&path, &destination);
+        } else if path.is_file() && !destination.exists() {
+            let _ = std::fs::copy(&path, &destination);
+        }
+    }
 }
 
 pub fn dumps_dir(data_dir: &Path) -> PathBuf {
@@ -24,7 +85,7 @@ pub fn dumps_dir(data_dir: &Path) -> PathBuf {
 }
 
 pub fn resolve_mock_path() -> Option<PathBuf> {
-    if let Ok(path) = std::env::var("PM3_WORKBENCH_MOCK") {
+    if let Ok(path) = std::env::var("PROXMARK_STUDIO_MOCK") {
         let path = PathBuf::from(path);
         if path.is_file() {
             return Some(path);
@@ -34,11 +95,11 @@ pub fn resolve_mock_path() -> Option<PathBuf> {
     let mut candidates = Vec::new();
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            candidates.push(dir.join("pm3-mock.exe"));
-            candidates.push(dir.join("pm3-mock"));
+            candidates.push(dir.join("proxmark-studio-mock.exe"));
+            candidates.push(dir.join("proxmark-studio-mock"));
             if let Some(parent) = dir.parent() {
-                candidates.push(parent.join("pm3-mock.exe"));
-                candidates.push(parent.join("pm3-mock"));
+                candidates.push(parent.join("proxmark-studio-mock.exe"));
+                candidates.push(parent.join("proxmark-studio-mock"));
             }
         }
     }
@@ -46,15 +107,23 @@ pub fn resolve_mock_path() -> Option<PathBuf> {
     // Workspace target directory, useful during `tauri dev`.
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     if let Some(root) = manifest.parent().and_then(|p| p.parent()) {
-        candidates.push(root.join("target").join("debug").join("pm3-mock.exe"));
-        candidates.push(root.join("target").join("release").join("pm3-mock.exe"));
+        candidates.push(
+            root.join("target")
+                .join("debug")
+                .join("proxmark-studio-mock.exe"),
+        );
+        candidates.push(
+            root.join("target")
+                .join("release")
+                .join("proxmark-studio-mock.exe"),
+        );
     }
 
     candidates.into_iter().find(|p| p.is_file())
 }
 
 pub fn resolve_client_path(configured: &str) -> Option<PathBuf> {
-    if let Ok(path) = std::env::var("PM3_WORKBENCH_CLIENT") {
+    if let Ok(path) = std::env::var("PROXMARK_STUDIO_CLIENT") {
         let path = PathBuf::from(path);
         if path.is_file() {
             return Some(path);
@@ -150,11 +219,11 @@ fn run_client_output(
         command.env("QT_PLUGIN_PATH", &libs);
         command.env("QT_QPA_PLATFORM_PLUGIN_PATH", &libs);
         command.env("MSYSTEM", "MINGW64");
-        let home = dir.join(".pm3workbench");
+        let home = dir.join(".proxmarkstudio");
         let _ = std::fs::create_dir_all(&home);
         command.env("HOME", &home);
     }
-    command.env("PM3_WORKBENCH", "1");
+    command.env("PROXMARK_STUDIO", "1");
     command.stdout(std::process::Stdio::piped());
     command.stderr(std::process::Stdio::piped());
     #[cfg(windows)]

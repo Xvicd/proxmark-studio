@@ -29,7 +29,7 @@ winget install --id Microsoft.VisualStudio.2022.BuildTools --exact
 npm install
 ```
 
-`pm3-mock` используется только автотестами (`npm run check`). В поставку он не входит, демо-режима в приложении нет.
+`proxmark-studio-mock` используется только автотестами (`npm run check`). В поставку он не входит, демо-режима в приложении нет.
 
 ## Запуск в режиме разработки
 
@@ -110,7 +110,7 @@ mingw32-make fullimage PLATFORM=PM3GENERIC LED_ORDER=PM3EASY CC=gcc CXX=g++ -j6
 proxmark3.exe -p COM8 --flash --unlock-bootloader --image bootrom.elf --image fullimage.elf
 ```
 
-Сообщение `Your bootloader is outdated, but this operation will update it` ожидаемо: bootrom обновляется в той же сессии. После перезагрузки проверьте `hw version` — клиент, `Bootrom` и `OS` должны быть одной версии. Клиент без Qt GUI полностью подходит для PM3 Workbench: приложение работает через CLI.
+Сообщение `Your bootloader is outdated, but this operation will update it` ожидаемо: bootrom обновляется в той же сессии. После перезагрузки проверьте `hw version` — клиент, `Bootrom` и `OS` должны быть одной версии. Клиент без Qt GUI полностью подходит для Proxmark Studio: приложение работает через CLI.
 
 ## Частые проблемы
 

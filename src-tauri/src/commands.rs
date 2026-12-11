@@ -6,16 +6,16 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use base64::Engine;
-use pm3_core::adapter::{JobResult, Pm3Session};
-use pm3_core::catalog;
-use pm3_core::dump as dump_tools;
-use pm3_core::models::{
+use proxmark_studio_core::adapter::{JobResult, Pm3Session};
+use proxmark_studio_core::catalog;
+use proxmark_studio_core::dump as dump_tools;
+use proxmark_studio_core::models::{
     AppSettings, Card, CatalogResult, DictionaryContent, DictionaryInfo, DumpFile, Operation,
     PortInfo, SessionState,
 };
-use pm3_core::ndef;
-use pm3_core::paths;
-use pm3_core::recipes::{self, Recipe, RecipeBody};
+use proxmark_studio_core::ndef;
+use proxmark_studio_core::paths;
+use proxmark_studio_core::recipes::{self, Recipe, RecipeBody};
 use serde::{Deserialize, Serialize};
 use tauri::{Emitter, State};
 
@@ -74,7 +74,7 @@ pub fn save_settings(
 
 #[tauri::command]
 pub fn list_ports() -> Vec<PortInfo> {
-    pm3_core::ports::list_ports()
+    proxmark_studio_core::ports::list_ports()
 }
 
 #[tauri::command]
@@ -133,14 +133,17 @@ pub fn connect(
         .ok_or_else(|| "proxmark3.exe не найден. Укажите путь в настройках.".to_string())?;
     settings.client_path = client.to_string_lossy().into_owned();
     if settings.port.trim().is_empty() {
-        if let Some(port) = pm3_core::ports::list_ports().into_iter().find(|port| {
-            port.vid == Some(0x9AC4)
-                || port
-                    .serial_number
-                    .as_deref()
-                    .is_some_and(|serial| serial.eq_ignore_ascii_case("ICEMAN"))
-                || port.description.to_ascii_lowercase().contains("proxmark")
-        }) {
+        if let Some(port) = proxmark_studio_core::ports::list_ports()
+            .into_iter()
+            .find(|port| {
+                port.vid == Some(0x9AC4)
+                    || port
+                        .serial_number
+                        .as_deref()
+                        .is_some_and(|serial| serial.eq_ignore_ascii_case("ICEMAN"))
+                    || port.description.to_ascii_lowercase().contains("proxmark")
+            })
+        {
             settings.port = port.name;
         }
     }
@@ -388,7 +391,7 @@ fn ndef_bytes(payload: &NdefPayload) -> Result<Vec<u8>, String> {
 }
 
 fn temp_ndef_file(bytes: &[u8]) -> Result<std::path::PathBuf, String> {
-    let dir = std::env::temp_dir().join("pm3-workbench-ndef");
+    let dir = std::env::temp_dir().join("proxmark-studio-ndef");
     std::fs::create_dir_all(&dir)
         .map_err(|error| format!("Не удалось создать временный каталог: {error}"))?;
     let stamp = SystemTime::now()
@@ -479,7 +482,7 @@ fn client_home(state: &AppState) -> Result<std::path::PathBuf, String> {
     let dir = client
         .parent()
         .ok_or_else(|| "Не удалось определить папку клиента".to_string())?;
-    Ok(dir.join(".pm3workbench"))
+    Ok(dir.join(".proxmarkstudio"))
 }
 
 fn file_nonempty(path: &Path) -> bool {
@@ -1333,7 +1336,7 @@ fn dump_roots(state: &AppState) -> Vec<std::path::PathBuf> {
         .map(|settings| settings.clone())
         .unwrap_or_default();
     if let Some(client_dir) = std::path::Path::new(&settings.client_path).parent() {
-        let home = client_dir.join(".pm3workbench");
+        let home = client_dir.join(".proxmarkstudio");
         roots.extend([
             client_dir.join("dumps"),
             client_dir.join(".proxmark3").join("dumps"),
@@ -1450,7 +1453,7 @@ pub async fn fetch_text(url: String) -> Result<String, String> {
     let parsed = validate_public_url(&url, true)?;
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(20))
-        .user_agent(format!("PM3-Workbench/{}", env!("CARGO_PKG_VERSION")))
+        .user_agent(format!("Proxmark-Studio/{}", env!("CARGO_PKG_VERSION")))
         .redirect(reqwest::redirect::Policy::limited(5))
         .build()
         .map_err(|error| format!("HTTP-клиент: {error}"))?;
@@ -1652,7 +1655,7 @@ fn save_dictionary(
         path = state.dictionaries_dir.join(format!(
             "{}-{}.dic",
             dictionary_slug(name),
-            pm3_core::clock::now_millis()
+            proxmark_studio_core::clock::now_millis()
         ));
     }
     let content = format!("{}\n", keys.join("\n"));
@@ -1858,7 +1861,7 @@ pub fn export_recipes(state: State<'_, AppState>) -> Result<Option<String>, Stri
         return Ok(None);
     };
     let payload = RecipeExport {
-        app: "PM3 Workbench".into(),
+        app: "Proxmark Studio".into(),
         version: 1,
         recipes: list,
     };

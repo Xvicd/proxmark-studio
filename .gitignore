@@ -21,6 +21,7 @@
 
 # Local runtime data
 /.proxmark3/
+/.proxmarkstudio/
 /.pm3workbench/
 /dumps/
 /traces/

@@ -1,6 +1,6 @@
 # Third-party components
 
-PM3 Workbench — оболочка. Она не содержит исходников Iceman и не реализует RFID-протоколы.
+Proxmark Studio — оболочка. Она не содержит исходников Iceman и не реализует RFID-протоколы.
 
 ## Iceman / Proxmark3
 

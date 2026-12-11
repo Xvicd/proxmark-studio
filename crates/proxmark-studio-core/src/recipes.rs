@@ -1146,13 +1146,13 @@ mod tests {
     }
 
     fn mock_path() -> String {
-        if let Ok(path) = std::env::var("CARGO_BIN_EXE_pm3-mock") {
+        if let Ok(path) = std::env::var("CARGO_BIN_EXE_proxmark-studio-mock") {
             return path;
         }
         let exe = std::env::current_exe().expect("test exe path");
         let mut dir = exe.parent().expect("test exe dir");
         for _ in 0..8 {
-            let candidate = dir.join("pm3-mock.exe");
+            let candidate = dir.join("proxmark-studio-mock.exe");
             if candidate.is_file() {
                 return candidate.to_string_lossy().into_owned();
             }
@@ -1161,7 +1161,7 @@ mod tests {
             };
             dir = parent;
         }
-        panic!("pm3-mock.exe not found near {}", exe.display());
+        panic!("proxmark-studio-mock.exe not found near {}", exe.display());
     }
 
     #[test]

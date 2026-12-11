@@ -81,6 +81,6 @@ GitHub ограничивает анонимные запросы. Подожд�
 
 ## Где логи
 
-- Приложение: `%LOCALAPPDATA%\PM3 Workbench`.
-- Клиент: `<папка клиента>\.pm3workbench\.proxmark3\logs`.
+- Приложение: `%LOCALAPPDATA%\Proxmark Studio`.
+- Клиент: `<папка клиента>\.proxmarkstudio\.proxmark3\logs`.
 - Не публикуйте логи без проверки: в них могут быть пути, UID и фрагменты дампов.

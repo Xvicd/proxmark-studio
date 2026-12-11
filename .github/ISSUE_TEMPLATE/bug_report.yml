@@ -1,5 +1,5 @@
 name: Bug report
-description: Сообщить о воспроизводимой ошибке PM3 Workbench
+description: Сообщить о воспроизводимой ошибке Proxmark Studio
 title: "[Bug]: "
 labels: ["bug"]
 body:

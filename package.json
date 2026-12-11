@@ -1,17 +1,17 @@
 {
-  "name": "pm3-workbench",
+  "name": "proxmark-studio",
   "private": true,
   "version": "0.3.0",
-  "description": "Graphical workbench for Proxmark3 with Safe Write, dumps, recipes, diagnostics and an Iceman client adapter.",
+  "description": "Graphical studio for Proxmark3 with Safe Write, dumps, recipes, diagnostics and an Iceman client adapter.",
   "license": "GPL-3.0-or-later",
   "author": "Idris Gindullin",
   "repository": {
     "type": "git",
-    "url": "https://github.com/idris-gindullin/pm3-workbench.git"
+    "url": "https://github.com/idris-gindullin/proxmark-studio.git"
   },
-  "homepage": "https://github.com/idris-gindullin/pm3-workbench",
+  "homepage": "https://github.com/idris-gindullin/proxmark-studio",
   "bugs": {
-    "url": "https://github.com/idris-gindullin/pm3-workbench/issues"
+    "url": "https://github.com/idris-gindullin/proxmark-studio/issues"
   },
   "keywords": [
     "proxmark3",

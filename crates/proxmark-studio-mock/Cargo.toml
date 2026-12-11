@@ -1,0 +1,15 @@
+[package]
+name = "proxmark-studio-mock"
+version.workspace = true
+edition.workspace = true
+description = "Mock Iceman client used only by Proxmark Studio tests"
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "proxmark-studio-mock"
+path = "src/main.rs"
+
+[dev-dependencies]
+proxmark-studio-core = { path = "../proxmark-studio-core" }

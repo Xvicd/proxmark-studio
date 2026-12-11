@@ -18,7 +18,7 @@
 ## Где лежат
 
 ```
-%LOCALAPPDATA%\PM3 Workbench\dictionaries
+%LOCALAPPDATA%\Proxmark Studio\dictionaries
 ```
 
 Метаданные (имя, источник, количество, дата) — в SQLite, таблица `dictionaries`.

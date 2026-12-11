@@ -49,10 +49,10 @@ export default function Sidebar({
   return (
     <aside className="sidebar">
       <div className="brand">
-        <div className="brand-mark">PM3</div>
+        <div className="brand-mark">PS</div>
         <div className="brand-text">
-          <strong>Workbench</strong>
-          <span>Proxmark3</span>
+          <strong>Proxmark</strong>
+          <span>Studio</span>
         </div>
       </div>
 

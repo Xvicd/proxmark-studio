@@ -1,6 +1,6 @@
 # RustSec audit configuration.
 #
-# RUSTSEC-2026-0543: chrono 0.4 is unmaintained. PM3 Workbench no longer uses
+# RUSTSEC-2026-0543: chrono 0.4 is unmaintained. Proxmark Studio no longer uses
 # chrono directly; it is pulled transitively by Tauri's tauri-utils/serde_with
 # dependency chain. There is no fixed upgrade yet. Track Tauri upstream and
 # remove this ignore when the dependency graph no longer contains chrono.

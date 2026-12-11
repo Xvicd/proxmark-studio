@@ -1,5 +1,5 @@
 param(
-    [string]$ClientPath = $env:PM3_WORKBENCH_CLIENT,
+    [string]$ClientPath = $env:PROXMARK_STUDIO_CLIENT,
     [string]$OutDir = "docs/generated"
 )
 
@@ -11,7 +11,7 @@ if (-not $ClientPath) {
     $ClientPath = (Get-Command proxmark3.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 }
 if (-not $ClientPath -or -not (Test-Path $ClientPath)) {
-    throw "proxmark3.exe не найден. Передайте -ClientPath или задайте PM3_WORKBENCH_CLIENT."
+    throw "proxmark3.exe не найден. Передайте -ClientPath или задайте PROXMARK_STUDIO_CLIENT."
 }
 
 $clientDir = Split-Path -Parent $ClientPath
@@ -41,7 +41,7 @@ $commandRows = Get-Content $commandsPath | Where-Object {
 } | Sort-Object Command -Unique
 
 $helpRows = Get-Content $fulltextPath | Where-Object { $_ -match '^available offline:' }
-$bundledPath = "crates/pm3-core/assets/pm3-commands-v4.23346.txt"
+$bundledPath = "crates/proxmark-studio-core/assets/pm3-commands-v4.23346.txt"
 $bundledCount = 0
 if (Test-Path $bundledPath) {
     $bundledCount = (Get-Content $bundledPath | Where-Object {

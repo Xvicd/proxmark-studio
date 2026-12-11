@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "PM3 Workbench",
+  "productName": "Proxmark Studio",
   "version": "0.3.0",
-  "identifier": "com.pm3workbench.desktop",
+  "identifier": "com.proxmarkstudio.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "PM3 Workbench",
+        "title": "Proxmark Studio",
         "width": 1150,
         "height": 640,
         "minWidth": 960,
@@ -35,8 +35,8 @@
     "publisher": "Idris Gindullin",
     "copyright": "Copyright © 2026 Idris Gindullin",
     "category": "Utility",
-    "shortDescription": "Graphical workbench for Proxmark3",
-    "longDescription": "PM3 Workbench is a Windows desktop GUI for Proxmark3 Easy/RDV4. It drives the official Iceman client and adds Safe Write, dumps, recipes, diagnostics and RFID tools.",
+    "shortDescription": "Graphical studio for Proxmark3",
+    "longDescription": "Proxmark Studio is a Windows desktop GUI for Proxmark3 Easy/RDV4. It drives the official Iceman client and adds Safe Write, dumps, recipes, diagnostics and RFID tools.",
     "license": "GPL-3.0-or-later",
     "licenseFile": "../LICENSE",
     "windows": {

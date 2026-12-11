@@ -1,4 +1,4 @@
-# Документация PM3 Workbench
+# Документация Proxmark Studio
 
 Начните с [README](../README.md), затем выберите нужный раздел.
 
@@ -10,7 +10,7 @@
 | [FAQ.md](FAQ.md) | Короткие ответы на частые вопросы |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | Проверенное железо, версии и ограничения |
 | [SECURITY.md](../SECURITY.md) | Политика безопасности и модель угроз |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Как устроены Tauri, `pm3-core` и адаптер клиента |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Как устроены Tauri, `proxmark-studio-core` и адаптер клиента |
 | [STATUS.md](STATUS.md) | Текущее состояние, тесты и что ещё не проверено |
 | [COMMAND-COVERAGE.md](COMMAND-COVERAGE.md) | Покрытие команд Iceman |
 | [TOOLS.md](TOOLS.md) | T5577/LF, Trace Viewer, график сигналов |

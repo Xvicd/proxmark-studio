@@ -167,13 +167,13 @@ impl Pm3Session {
         if config.use_mock {
             command.env("HOME", &data_dir);
         } else if let Some(dir) = client_path.parent() {
-            let home = dir.join(".pm3workbench");
+            let home = dir.join(".proxmarkstudio");
             let _ = std::fs::create_dir_all(&home);
             command.env("HOME", &home);
         } else {
             command.env("HOME", &data_dir);
         }
-        command.env("PM3_WORKBENCH", "1");
+        command.env("PROXMARK_STUDIO", "1");
         command.stdin(Stdio::piped());
         command.stdout(Stdio::piped());
         command.stderr(Stdio::piped());

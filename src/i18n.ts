@@ -3,7 +3,7 @@ export type Lang = "ru" | "en";
 type Dict = Record<string, string>;
 
 const ru: Dict = {
-  "app.title": "PM3 Workbench",
+  "app.title": "Proxmark Studio",
   "app.subtitle": "Рабочая среда Proxmark3",
   "app.browser": "Интерфейс открыт в браузере. Запустите приложение через `npm run tauri dev`, чтобы работать с устройством.",
   "app.realBadge": "HW",
@@ -527,7 +527,7 @@ const ru: Dict = {
   "updates.capabilities": "Capabilities",
   "updates.capabilitiesOk": "Протокол v11 поддерживается",
   "updates.capabilitiesOld": "Устаревший протокол: обновите прошивку",
-  "updates.capabilitiesNew": "Протокол новее приложения: обновите PM3 Workbench",
+  "updates.capabilitiesNew": "Протокол новее приложения: обновите Proxmark Studio",
   "updates.board": "Плата",
   "updates.boardOk": "Плата поддерживается",
   "updates.boardUnknown": "Модель не распознана",
@@ -617,7 +617,7 @@ const ru: Dict = {
 };
 
 const en: Dict = {
-  "app.title": "PM3 Workbench",
+  "app.title": "Proxmark Studio",
   "app.subtitle": "Proxmark3 workspace",
   "app.browser": "The UI is running in a browser. Start the desktop app with `npm run tauri dev` to work with hardware.",
   "app.version": "Version",
@@ -1140,7 +1140,7 @@ const en: Dict = {
   "updates.capabilities": "Capabilities",
   "updates.capabilitiesOk": "Protocol v11 is supported",
   "updates.capabilitiesOld": "Old protocol: update firmware",
-  "updates.capabilitiesNew": "Protocol is newer than the app: update PM3 Workbench",
+  "updates.capabilitiesNew": "Protocol is newer than the app: update Proxmark Studio",
   "updates.board": "Board",
   "updates.boardOk": "Board is supported",
   "updates.boardUnknown": "Model not recognized",

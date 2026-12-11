@@ -2447,40 +2447,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pm3-core"
-version = "0.3.0"
-dependencies = [
- "rusqlite",
- "serde",
- "serde_json",
- "serialport",
- "thiserror 2.0.21",
- "time",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "pm3-mock"
-version = "0.3.0"
-dependencies = [
- "pm3-core",
-]
-
-[[package]]
-name = "pm3-workbench"
-version = "0.3.0"
-dependencies = [
- "base64 0.22.1",
- "pm3-core",
- "reqwest 0.12.28",
- "rfd",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
-]
-
-[[package]]
 name = "png"
 version = "0.18.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2545,6 +2511,40 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "proxmark-studio"
+version = "0.3.0"
+dependencies = [
+ "base64 0.22.1",
+ "proxmark-studio-core",
+ "reqwest 0.12.28",
+ "rfd",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+]
+
+[[package]]
+name = "proxmark-studio-core"
+version = "0.3.0"
+dependencies = [
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "serialport",
+ "thiserror 2.0.21",
+ "time",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "proxmark-studio-mock"
+version = "0.3.0"
+dependencies = [
+ "proxmark-studio-core",
 ]
 
 [[package]]
