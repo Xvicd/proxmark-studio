@@ -30,7 +30,6 @@ import ConsolePage from "./pages/ConsolePage";
 import CardsPage from "./pages/CardsPage";
 import CommandsPage from "./pages/CommandsPage";
 import DictionariesPage from "./pages/DictionariesPage";
-import KeysPage from "./pages/KeysPage";
 import LibraryPage from "./pages/LibraryPage";
 import OperationsPage from "./pages/OperationsPage";
 import RecipesPage from "./pages/RecipesPage";
@@ -46,7 +45,6 @@ const pageKeys: Record<Page, { title: string; subtitle: string }> = {
   library: { title: "library.title", subtitle: "library.subtitle" },
   cards: { title: "cards.title", subtitle: "cards.subtitle" },
   dictionaries: { title: "dictionaries.title", subtitle: "dictionaries.subtitle" },
-  keys: { title: "keys.title", subtitle: "keys.subtitle" },
   recipes: { title: "recipes.title", subtitle: "recipes.subtitle" },
   write: { title: "write.title", subtitle: "write.subtitle" },
   tools: { title: "tools.title", subtitle: "tools.subtitle" },
@@ -628,11 +626,6 @@ export default function App() {
             <DictionariesPage
               t={t}
               onOpenDataDir={() => void openDataDir()}
-            />
-          )}
-          {page === "keys" && (
-            <KeysPage
-              t={t}
               session={session}
               onConnect={() => setPage("device")}
             />

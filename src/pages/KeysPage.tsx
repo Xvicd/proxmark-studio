@@ -23,6 +23,7 @@ type Props = {
   t: (key: string) => string;
   session: SessionState | null;
   onConnect: () => void;
+  embedded?: boolean;
 };
 
 type Mode =
@@ -163,7 +164,12 @@ function lineClass(text: string): string {
   return "line";
 }
 
-export default function KeysPage({ t, session, onConnect }: Props) {
+export default function KeysPage({
+  t,
+  session,
+  onConnect,
+  embedded = false,
+}: Props) {
   const [mode, setMode] = useState<Mode>("dictionary");
   const [size, setSize] = useState<Size>("1k");
   const [dictionaries, setDictionaries] = useState<DictionaryInfo[]>([]);
@@ -474,7 +480,7 @@ export default function KeysPage({ t, session, onConnect }: Props) {
   );
 
   return (
-    <div className="page keys-page">
+    <div className={embedded ? "keys-page" : "page keys-page"}>
       <div className="grid two">
         <section className="card">
           <div className="card-head">

@@ -23,7 +23,7 @@
 - **Консоль и команды** — полный каталог Iceman (1024 команды, 1025 записей справки), конструктор параметров, предупреждения для опасных команд.
 - **Библиотека дампов** — HEX-просмотр, разметка MIFARE, сравнение двух дампов, карточки карт, экспорт в JSON для Chameleon Ultra GUI.
 - **ACL-аудит** — проверка access bits, transport config, читаемого Key B и default-ключей в дампе MIFARE.
-- **Восстановление ключей** — словарь, `autopwn`, `darkside`, `nested`, `hardnested`, `staticnested` с логом и сохранением ключей в словарь.
+- **Словари → Восстановление ключей** — словарь, `autopwn`, `darkside`, `nested`, `hardnested`, `staticnested` с логом и сохранением ключей в словарь.
 - **Safe Write** — backup + проверка размера/UID → запись → verify → откат при ошибке для MIFARE Classic и NDEF; при смене метки откат отменяется.
 - **NDEF-редактор** — ссылка, текст, vCard, WiFi, сырой файл; запись на NTAG/Ultralight.
 - **T5577/LF** — detect, dump, чтение/запись блока, restore, `--verify`.

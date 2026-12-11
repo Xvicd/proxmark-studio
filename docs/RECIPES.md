@@ -20,7 +20,7 @@
 - Поиск HF/LF.
 - Дамп MIFARE Classic: приложить карту → `hf mf info` → `hf mf autopwn --1k`; готовый дамп появляется в библиотеке.
 - Проверка ключей MIFARE (`hf mf chk --1k -f {dict}`). Путь к словарю сокращается до 8.3 с сохранением нижнего регистра `.dic`.
-- Для ручного запуска `darkside`, `nested`, `hardnested` и `staticnested` есть отдельная страница **«Ключи»** с логом и сохранением найденных ключей в словарь.
+- Для ручного запуска `darkside`, `nested`, `hardnested` и `staticnested` есть вкладка **«Восстановление ключей»** на странице «Словари» с логом и сохранением найденных ключей в словарь.
 - Дамп NTAG/Ultralight.
 - Проверка NTAG/NDEF: `hf mfu info` → `hf mfu ndefread`.
 - Дамп T5577: `lf t55xx detect` → `lf t55xx dump -f {dump}`.

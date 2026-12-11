@@ -10,21 +10,26 @@ import {
   Plus,
   RefreshCw,
   Search,
+  ShieldAlert,
   Trash2,
   Upload,
   X,
 } from "lucide-react";
 
 import { call } from "../api";
+import KeysPage from "./KeysPage";
 import type {
   DictionaryContent,
   DictionaryInfo,
   RemoteDictionary,
+  SessionState,
 } from "../types";
 
 type Props = {
   t: (key: string) => string;
   onOpenDataDir: () => void;
+  session: SessionState | null;
+  onConnect: () => void;
 };
 
 type GitHubItem = {
@@ -83,7 +88,13 @@ async function fetchRemoteDictionaries(): Promise<RemoteDictionary[]> {
   return merged.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export default function DictionariesPage({ t, onOpenDataDir }: Props) {
+export default function DictionariesPage({
+  t,
+  onOpenDataDir,
+  session,
+  onConnect,
+}: Props) {
+  const [tab, setTab] = useState<"dictionaries" | "recovery">("dictionaries");
   const [dictionaries, setDictionaries] = useState<DictionaryInfo[]>([]);
   const [remote, setRemote] = useState<RemoteDictionary[]>([]);
   const [viewer, setViewer] = useState<DictionaryContent | null>(null);
@@ -311,7 +322,35 @@ export default function DictionariesPage({ t, onOpenDataDir }: Props) {
 
   return (
     <div className="page dictionaries-page">
-      <div className="grid two">
+      <div className="tabs page-tabs">
+        <button
+          type="button"
+          className={tab === "dictionaries" ? "active" : ""}
+          onClick={() => setTab("dictionaries")}
+        >
+          <Database size={14} />
+          {t("dictionaries.tab.dictionaries")}
+        </button>
+        <button
+          type="button"
+          className={tab === "recovery" ? "active" : ""}
+          onClick={() => setTab("recovery")}
+        >
+          <ShieldAlert size={14} />
+          {t("dictionaries.tab.recovery")}
+        </button>
+      </div>
+
+      {tab === "recovery" ? (
+        <KeysPage
+          t={t}
+          session={session}
+          onConnect={onConnect}
+          embedded
+        />
+      ) : (
+        <>
+          <div className="grid two">
         <section className="stat-card">
           <div className="stat-icon">
             <KeyRound size={22} />
@@ -647,6 +686,8 @@ export default function DictionariesPage({ t, onOpenDataDir }: Props) {
             </div>
           )}
         </section>
+      )}
+        </>
       )}
     </div>
   );

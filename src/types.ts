@@ -216,7 +216,6 @@ export type Page =
   | "library"
   | "cards"
   | "dictionaries"
-  | "keys"
   | "recipes"
   | "write"
   | "tools"
