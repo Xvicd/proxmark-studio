@@ -121,11 +121,7 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const paletteShortcut =
-        (event.ctrlKey || event.metaKey) &&
-        ((event.code === "KeyK" && !event.shiftKey) ||
-          (event.code === "KeyP" && event.shiftKey));
-      if (!paletteShortcut) {
+      if (event.key !== "F2" && event.code !== "F2") {
         return;
       }
       event.preventDefault();

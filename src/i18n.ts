@@ -89,7 +89,7 @@ const ru: Dict = {
   "sectorMap.finding.valueBlock": "Похоже на value block: в секторе счётчик или баланс, запись может изменить сумму.",
 
   "palette.placeholder": "Поиск страниц, команд, дампов, карт, словарей и рецептов…",
-  "palette.open": "Поиск (Ctrl+K / Ctrl+Shift+P)",
+  "palette.open": "Поиск (F2)",
   "palette.empty": "Ничего не найдено",
   "palette.group.pages": "Страницы",
   "palette.group.commands": "Команды",
@@ -908,7 +908,7 @@ const en: Dict = {
   "sectorMap.finding.valueBlock": "Looks like a value block: the sector holds a counter or balance, and writing may change the amount.",
 
   "palette.placeholder": "Search pages, commands, dumps, cards, dictionaries and recipes…",
-  "palette.open": "Search (Ctrl+K / Ctrl+Shift+P)",
+  "palette.open": "Search (F2)",
   "palette.empty": "Nothing found",
   "palette.group.pages": "Pages",
   "palette.group.commands": "Commands",
