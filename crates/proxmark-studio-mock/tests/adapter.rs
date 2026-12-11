@@ -44,7 +44,8 @@ fn wait_for<F: Fn(&Pm3Event) -> bool>(sink: &TestSink, predicate: F) -> bool {
 #[test]
 fn runs_commands_through_mock_client() {
     let sink = Arc::new(TestSink::new());
-    let data_dir = std::env::temp_dir().join(format!("pm3wb-test-{}", std::process::id()));
+    let data_dir =
+        std::env::temp_dir().join(format!("proxmark-studio-test-{}", std::process::id()));
     let settings = AppSettings {
         client_path: env!("CARGO_BIN_EXE_proxmark-studio-mock").to_string(),
         use_mock: true,

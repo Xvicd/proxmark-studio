@@ -7,11 +7,11 @@
   "author": "Idris Gindullin",
   "repository": {
     "type": "git",
-    "url": "https://github.com/idris-gindullin/proxmark-studio.git"
+    "url": "https://github.com/Gindullin/proxmark-studio.git"
   },
-  "homepage": "https://github.com/idris-gindullin/proxmark-studio",
+  "homepage": "https://github.com/Gindullin/proxmark-studio",
   "bugs": {
-    "url": "https://github.com/idris-gindullin/proxmark-studio/issues"
+    "url": "https://github.com/Gindullin/proxmark-studio/issues"
   },
   "keywords": [
     "proxmark3",

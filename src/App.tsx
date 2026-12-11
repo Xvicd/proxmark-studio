@@ -135,7 +135,7 @@ export default function App() {
       switch (event.type) {
         case "output": {
           if (event.stream === "echo") return;
-          if (event.line.includes("__WB_DONE_")) return;
+          if (event.line.includes("__PROXMARK_STUDIO_DONE_")) return;
           appendLine(event.stream, event.line);
           break;
         }

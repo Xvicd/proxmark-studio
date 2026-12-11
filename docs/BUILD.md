@@ -4,8 +4,9 @@
 
 - Windows 10 1903+ / Windows 11, x64
 - Node.js 20+ и npm
-- Rust stable (MSVC toolchain)
-- Visual Studio Build Tools 2022 с компонентом **Desktop development with C++** и Windows SDK
+- Rust stable (MSVC **или** GNU/MinGW-w64 toolchain)
+- Для MSVC: Visual Studio Build Tools 2022 с компонентом **Desktop development with C++** и Windows SDK
+- Для GNU: MinGW-w64 (скрипты используют `%TEMP%\mingw\mingw64`)
 - WebView2 Runtime (обычно уже установлен на Windows 10/11)
 
 Проверка Rust:

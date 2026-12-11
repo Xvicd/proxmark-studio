@@ -255,7 +255,7 @@ mod tests {
     use super::{compare, extract_keys, guess_card};
 
     fn temp_file(name: &str, data: &[u8]) -> String {
-        let dir = std::env::temp_dir().join(format!("pm3wb-dump-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("proxmark-studio-dump-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(name);
         std::fs::write(&path, data).unwrap();

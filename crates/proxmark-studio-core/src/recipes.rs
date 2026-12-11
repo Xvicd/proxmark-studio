@@ -1170,8 +1170,10 @@ mod tests {
             pm3: Mutex::new(Vec::new()),
             recipes: Mutex::new(Vec::new()),
         });
-        let data_dir =
-            std::env::temp_dir().join(format!("pm3wb-recipe-test-{}", std::process::id()));
+        let data_dir = std::env::temp_dir().join(format!(
+            "proxmark-studio-recipe-test-{}",
+            std::process::id()
+        ));
         let settings = AppSettings {
             client_path: mock_path(),
             use_mock: true,
@@ -1203,8 +1205,10 @@ mod tests {
             pm3: Mutex::new(Vec::new()),
             recipes: Mutex::new(Vec::new()),
         });
-        let data_dir =
-            std::env::temp_dir().join(format!("pm3wb-recipe-error-{}", std::process::id()));
+        let data_dir = std::env::temp_dir().join(format!(
+            "proxmark-studio-recipe-error-{}",
+            std::process::id()
+        ));
         let settings = AppSettings {
             client_path: mock_path(),
             use_mock: true,

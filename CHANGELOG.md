@@ -37,6 +37,8 @@
 ### Исправлено
 
 - Safe Write NDEF: относительные имена для save-команд и разбор TLV при verify.
+- Safe Write MIFARE/NDEF: проверка размера backup и UID метки; откат отменяется, если метка сменилась.
+- Миграция данных: перезапись старых абсолютных путей, marker завершения, защита от symlink-циклов.
 - Сохранение дампов/trace/сигналов по абсолютным Windows-путям.
 - T5577 dump/restore через приложение, включая пути с пробелами.
 - Каталог команд: убраны служебные строки, исправлен разбор.
@@ -44,8 +46,10 @@
 ### Безопасность
 
 - `npm audit --omit=dev` — 0 уязвимостей; `cargo audit` — 0 уязвимостей, transitive `chrono` warning подавлен в `.cargo/audit.toml`.
-- Строгий CSP с script hash, `freezePrototype`, сетевые загрузки только по HTTPS через Rust-прокси.
+- Строгий CSP с script hash, `freezePrototype`, Tauri capabilities ограничены event listen/unlisten.
+- Сетевые загрузки только по HTTPS через Rust-прокси: блокировка localhost/приватных IPv4/IPv6, trailing-dot и редиректов на приватные адреса; потоковый лимит 4 МБ.
 - Опасные команды требуют подтверждения в UI; первый запуск показывает предупреждение.
+- Добавлены `NOTICE`, `THIRD_PARTY.md` и `.github/secret_scanning.yml` для публичного тестового ключа из upstream.
 - OFFLINE-гард и проверка capabilities.
 
 ## [0.2.0] — 2026-12-10

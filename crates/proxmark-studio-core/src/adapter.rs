@@ -247,7 +247,7 @@ impl Pm3Session {
         self.ensure_running()?;
         let command = self.validate_command(command)?;
         let id = self.next_job.fetch_add(1, Ordering::SeqCst) + 1;
-        let token = format!("__WB_DONE_{id}__");
+        let token = format!("__PROXMARK_STUDIO_DONE_{id}__");
 
         self.pending.lock().unwrap().insert(
             id,
@@ -501,7 +501,7 @@ impl Pm3Session {
 
         if let Some(index) = line.rfind("remark: ") {
             let token = line[(index + "remark: ".len())..].trim().to_string();
-            if token.starts_with("__WB_DONE_") {
+            if token.starts_with("__PROXMARK_STUDIO_DONE_") {
                 self.finish_by_token(&token);
             }
         }

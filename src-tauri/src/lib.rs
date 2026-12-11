@@ -7,10 +7,23 @@ use tauri::Manager;
 pub fn run() {
     let app = tauri::Builder::default()
         .setup(|app| {
-            let state = AppState::new(app.handle().clone())
-                .expect("Не удалось инициализировать состояние Proxmark Studio");
-            app.manage(state);
-            Ok(())
+            commands::cleanup_temp_ndef();
+            match AppState::new(app.handle().clone()) {
+                Ok(state) => {
+                    app.manage(state);
+                    Ok(())
+                }
+                Err(error) => {
+                    rfd::MessageDialog::new()
+                        .set_title("Proxmark Studio")
+                        .set_description(format!(
+                            "Не удалось инициализировать приложение:\n{error}\n\nПроверьте права на %LOCALAPPDATA%\\Proxmark Studio."
+                        ))
+                        .set_level(rfd::MessageLevel::Error)
+                        .show();
+                    Err(std::io::Error::other(error).into())
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,

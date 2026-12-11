@@ -5,7 +5,7 @@
 Метаданные сейчас используют:
 
 ```text
-https://github.com/idris-gindullin/proxmark-studio
+https://github.com/Gindullin/proxmark-studio
 ```
 
 Если ваш GitHub-логин или имя репозитория другие, замените URL в:
@@ -15,6 +15,8 @@ https://github.com/idris-gindullin/proxmark-studio
 - `README.md`, `README.en.md`, `.github/ISSUE_TEMPLATE/config.yml`.
 
 ## 2. Инициализация git
+
+Если репозиторий уже инициализирован (как в текущей рабочей копии), этот шаг и первый коммит можно пропустить — сразу переходите к remote/push.
 
 ```powershell
 git init
@@ -26,13 +28,15 @@ git status
 
 - `target/`, `node_modules/`, `dist/`;
 - `*.bin`, `*.trace`, `*.pm3`, `*.mfd`, `*.dic`;
-- `.proxmark3/`, `.proxmarkstudio/`, логи;
+- `dictionaries/`, `*.db-wal`, `*.db-shm`;
+- `.proxmark3/`, `.proxmarkstudio/`, вложенные клиентские HOME;
+- `id_rsa`, `id_ed25519`, `*.jks`, `*.keystore`, сертификаты;
 - установщики `.exe`/`.msi` (они должны быть в Releases, не в git).
 
 `.gitignore` уже это исключает. Если нужен файл, который случайно игнорируется,
 добавьте его через `git add -f` осознанно.
 
-## 3. Первый коммит
+## 3. Коммит и push
 
 ```powershell
 git commit -m "chore: prepare Proxmark Studio 0.3.0 for public release"
@@ -46,6 +50,7 @@ git push -u origin main
 - Description: `Graphical studio for Proxmark3 with Safe Write, dumps, recipes and diagnostics.`
 - Topics: `proxmark3`, `rfid`, `nfc`, `mifare`, `ntag`, `t5577`, `tauri`, `iceman`.
 - Включите **Actions**, **Dependabot alerts**, **Private vulnerability reporting**.
+- Создайте labels `bug` и `enhancement` (их используют шаблоны issue).
 - Включите **Require a pull request before merging** для `main`.
 - Включите **Require status checks**: `CI / check`, `Security / audit`.
 
@@ -55,9 +60,9 @@ git push -u origin main
 2. Проверьте `hw version`, `hw tune`, Safe Write на тестовой метке.
 3. Создайте тег `v0.3.0` и GitHub Release.
 4. Приложите:
-   - `Proxmark Studio_0.3.0_x64-setup.exe`
-   - `Proxmark Studio_0.3.0_x64_en-US.msi`
-   - `SHA256SUMS.txt`
+   - `Proxmark Studio_0.3.0_x64-setup.exe` — per-user, `%LOCALAPPDATA%`, без администратора;
+   - `Proxmark Studio_0.3.0_x64_en-US.msi` — per-machine, `Program Files`, требует администратора;
+   - `SHA256SUMS.txt`.
 5. Не прикладывайте клиент Iceman и прошивку, если не готовы выполнить требования GPL
    и не хотите поддерживать их распространение. Ссылайтесь на upstream.
 
@@ -69,7 +74,7 @@ Get-FileHash "Proxmark Studio_0.3.0_x64-setup.exe" -Algorithm SHA256
 
 ## 6. Скриншоты
 
-Добавьте 3–4 изображения в `docs/screenshots/`:
+В репозитории уже есть 2 изображения в `docs/screenshots/` (Запись и Инструменты). При желании добавьте:
 
 - устройство/диагностика;
 - T5577/LF;

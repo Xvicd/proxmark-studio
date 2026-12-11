@@ -35,4 +35,5 @@ if (-not $vsLink) {
 
 npm run build
 cargo test -p proxmark-studio-core -p proxmark-studio-mock @target
+cargo test -p proxmark-studio @target
 cargo check -p proxmark-studio @target

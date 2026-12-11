@@ -14,34 +14,49 @@ pub fn app_data_dir() -> PathBuf {
         return PathBuf::from(local).join("Proxmark Studio");
     }
     if let Ok(home) = std::env::var("USERPROFILE") {
-        return PathBuf::from(home).join(".proxmark-studio");
+        return PathBuf::from(home).join(".proxmarkstudio");
     }
-    PathBuf::from(".proxmark-studio")
+    PathBuf::from(".proxmarkstudio")
+}
+
+pub fn legacy_data_prefix() -> Option<PathBuf> {
+    let local = std::env::var_os("LOCALAPPDATA")?;
+    Some(PathBuf::from(local).join("PM3 Workbench"))
+}
+
+pub fn legacy_data_dir() -> Option<PathBuf> {
+    let dir = legacy_data_prefix()?;
+    dir.is_dir().then_some(dir)
 }
 
 /// One-time migration from the old PM3 Workbench data directory.
 /// Copies only user data (database, dumps, dictionaries, traces, client home),
-/// never the old executable or uninstaller.
+/// never the old executable or uninstaller. The marker allows retrying a
+/// partial migration; stored absolute paths are rewritten after Storage::open.
 pub fn migrate_legacy_data(new_dir: &Path) {
-    let Some(local) = std::env::var_os("LOCALAPPDATA") else {
+    let Some(old_dir) = legacy_data_dir() else {
         return;
     };
-    let old_dir = PathBuf::from(local).join("PM3 Workbench");
-    if old_dir == new_dir || !old_dir.is_dir() {
+    if old_dir == new_dir {
         return;
     }
-    let new_db = new_dir.join("proxmarkstudio.db");
+    let marker = new_dir.join(".migration-complete");
+    if marker.exists() {
+        return;
+    }
     let old_db = old_dir.join("pm3workbench.db");
-    if new_db.exists() || !old_db.is_file() {
+    if !old_db.is_file() {
         return;
     }
-
     let _ = std::fs::create_dir_all(new_dir);
-    for suffix in ["", "-shm", "-wal"] {
-        let source = old_dir.join(format!("pm3workbench.db{suffix}"));
-        let target = new_dir.join(format!("proxmarkstudio.db{suffix}"));
-        if source.is_file() && !target.exists() {
-            let _ = std::fs::copy(source, target);
+    let new_db = new_dir.join("proxmarkstudio.db");
+    if !new_db.exists() {
+        for suffix in ["", "-shm", "-wal"] {
+            let source = old_dir.join(format!("pm3workbench.db{suffix}"));
+            let target = new_dir.join(format!("proxmarkstudio.db{suffix}"));
+            if source.is_file() && !target.exists() {
+                let _ = std::fs::copy(source, target);
+            }
         }
     }
     for name in [
@@ -59,10 +74,17 @@ pub fn migrate_legacy_data(new_dir: &Path) {
         });
         copy_dir_all(&source, &target);
     }
+    if new_db.is_file() {
+        let _ = std::fs::write(marker, b"1");
+    }
 }
 
 fn copy_dir_all(source: &Path, target: &Path) {
-    if !source.is_dir() {
+    copy_dir_all_depth(source, target, 0);
+}
+
+fn copy_dir_all_depth(source: &Path, target: &Path, depth: u8) {
+    if depth > 32 || !source.is_dir() {
         return;
     }
     let _ = std::fs::create_dir_all(target);
@@ -70,11 +92,17 @@ fn copy_dir_all(source: &Path, target: &Path) {
         return;
     };
     for entry in entries.flatten() {
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if file_type.is_symlink() {
+            continue;
+        }
         let path = entry.path();
         let destination = target.join(entry.file_name());
-        if path.is_dir() {
-            copy_dir_all(&path, &destination);
-        } else if path.is_file() && !destination.exists() {
+        if file_type.is_dir() {
+            copy_dir_all_depth(&path, &destination, depth + 1);
+        } else if file_type.is_file() && !destination.exists() {
             let _ = std::fs::copy(&path, &destination);
         }
     }
@@ -360,7 +388,10 @@ pub fn command_path(path: &Path) -> PathBuf {
 pub fn open_path(path: &Path) -> Result<(), String> {
     #[cfg(windows)]
     {
-        let mut cmd = Command::new("explorer.exe");
+        let explorer = std::env::var_os("SystemRoot")
+            .map(|root| PathBuf::from(root).join("System32").join("explorer.exe"))
+            .unwrap_or_else(|| PathBuf::from("explorer.exe"));
+        let mut cmd = Command::new(explorer);
         if path.is_file() {
             cmd.arg("/select,").arg(path);
         } else {

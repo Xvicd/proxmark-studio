@@ -153,7 +153,7 @@ export default function WritePage({ t, session, jobs }: Props) {
           }
           if (payload.type === "output") {
             if (payload.stream === "echo") return;
-            if (payload.line.includes("__WB_DONE_")) return;
+            if (payload.line.includes("__PROXMARK_STUDIO_DONE_")) return;
             setLines((previous) => {
               const next = [...previous, payload.line];
               return next.length > 800 ? next.slice(-800) : next;

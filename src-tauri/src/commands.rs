@@ -403,6 +403,29 @@ fn temp_ndef_file(bytes: &[u8]) -> Result<std::path::PathBuf, String> {
     Ok(path)
 }
 
+pub(crate) fn cleanup_temp_ndef() {
+    let dir = std::env::temp_dir().join("proxmark-studio-ndef");
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let Ok(meta) = entry.metadata() else {
+            continue;
+        };
+        if !meta.is_file() {
+            continue;
+        }
+        let old = meta
+            .modified()
+            .ok()
+            .and_then(|modified| modified.elapsed().ok())
+            .is_some_and(|age| age.as_secs() > 3600);
+        if old {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
 fn mifare_mode(size: u64) -> Result<&'static str, String> {
     match size {
         320 => Ok("--mini"),
@@ -507,6 +530,144 @@ fn same_file(left: &Path, right: &Path) -> bool {
         (Ok(left), Ok(right)) => left == right,
         _ => false,
     }
+}
+
+fn expected_mifare_size(mode: &str) -> Option<u64> {
+    match mode {
+        "--mini" => Some(320),
+        "--1k" => Some(1024),
+        "--2k" => Some(2048),
+        "--4k" => Some(4096),
+        _ => None,
+    }
+}
+
+fn file_has_size(path: &Path, expected: u64) -> bool {
+    std::fs::metadata(path)
+        .map(|meta| meta.is_file() && meta.len() == expected)
+        .unwrap_or(false)
+}
+
+fn file_min_size(path: &Path, minimum: u64) -> bool {
+    std::fs::metadata(path)
+        .map(|meta| meta.is_file() && meta.len() >= minimum)
+        .unwrap_or(false)
+}
+
+fn dump_uid(path: &Path) -> Option<[u8; 4]> {
+    let data = std::fs::read(path).ok()?;
+    if data.len() < 4 {
+        return None;
+    }
+    Some([data[0], data[1], data[2], data[3]])
+}
+
+fn same_tag(left: &Path, right: &Path) -> bool {
+    match (dump_uid(left), dump_uid(right)) {
+        (Some(left), Some(right)) => left == right,
+        _ => false,
+    }
+}
+
+fn remove_dump_pair(path: &Path) {
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_file(path.with_extension("json"));
+}
+
+struct TagCheckCtx<'a> {
+    client_home: &'a Path,
+    stamp: u128,
+    check_seq: &'a mut u32,
+}
+
+fn mifare_tag_matches(
+    session: &Pm3Session,
+    mode: &str,
+    key: &str,
+    backup: &Path,
+    ctx: &mut TagCheckCtx<'_>,
+    steps: &mut Vec<SafeWriteStep>,
+) -> bool {
+    let name = format!("safe-mf-{}-check-{}", ctx.stamp, ctx.check_seq);
+    *ctx.check_seq += 1;
+    let path = ctx.client_home.join(format!("{name}.bin"));
+    let ok = run_safe_step(
+        session,
+        "tag check",
+        &format!("hf mf dump {mode} -f {name}{key}"),
+        360,
+        steps,
+    )
+    .is_ok()
+        && same_tag(backup, &path);
+    remove_dump_pair(&path);
+    ok
+}
+
+fn ndef_tag_matches(
+    session: &Pm3Session,
+    backup: &Path,
+    ctx: &mut TagCheckCtx<'_>,
+    steps: &mut Vec<SafeWriteStep>,
+) -> bool {
+    let name = format!("safe-ndef-{}-check-{}", ctx.stamp, ctx.check_seq);
+    *ctx.check_seq += 1;
+    let path = ctx.client_home.join(format!("{name}.bin"));
+    let ok = run_safe_step(
+        session,
+        "tag check",
+        &format!("hf mfu dump -f {name}"),
+        180,
+        steps,
+    )
+    .is_ok()
+        && same_tag(backup, &path);
+    remove_dump_pair(&path);
+    ok
+}
+
+fn rollback_ndef(
+    session: &Pm3Session,
+    backup_s: &str,
+    backup: &Path,
+    ctx: &mut TagCheckCtx<'_>,
+    steps: &mut Vec<SafeWriteStep>,
+) -> (bool, bool) {
+    if !ndef_tag_matches(session, backup, ctx, steps) {
+        return (false, false);
+    }
+    let ok = run_safe_step(
+        session,
+        "rollback",
+        &format!("hf mfu restore -f {backup_s}"),
+        240,
+        steps,
+    )
+    .is_ok();
+    (true, ok)
+}
+
+fn rollback_mifare(
+    session: &Pm3Session,
+    mode: &str,
+    key: &str,
+    backup_s: &str,
+    backup: &Path,
+    ctx: &mut TagCheckCtx<'_>,
+    steps: &mut Vec<SafeWriteStep>,
+) -> (bool, bool) {
+    if !mifare_tag_matches(session, mode, key, backup, ctx, steps) {
+        return (false, false);
+    }
+    let ok = run_safe_step(
+        session,
+        "rollback",
+        &format!("hf mf restore {mode} -f {backup_s}{key}"),
+        360,
+        steps,
+    )
+    .is_ok();
+    (true, ok)
 }
 
 fn find_saved_files(client_home: &Path, base: &str) -> Vec<PathBuf> {
@@ -656,6 +817,12 @@ fn safe_write_ndef_file_inner(
     let payload_s = cli_path(&payload_path.to_string_lossy())?;
 
     let mut steps = Vec::new();
+    let mut check_seq = 0u32;
+    let mut tag_ctx = TagCheckCtx {
+        client_home,
+        stamp,
+        check_seq: &mut check_seq,
+    };
     let mut report = SafeWriteReport {
         success: false,
         backup: None,
@@ -676,14 +843,14 @@ fn safe_write_ndef_file_inner(
         report.steps = steps;
         return Ok(report);
     }
-    if !file_nonempty(&backup_home) {
+    if !file_min_size(&backup_home, 16) {
         steps.push(SafeWriteStep {
             label: "backup file".into(),
             command: backup_home.to_string_lossy().into_owned(),
             ok: false,
-            message: "клиент не создал файл backup".into(),
+            message: "клиент не создал корректный файл backup".into(),
         });
-        report.message = "Backup не создан, запись отменена".into();
+        report.message = "Backup не создан или слишком мал, запись отменена".into();
         report.steps = steps;
         return Ok(report);
     }
@@ -695,6 +862,12 @@ fn safe_write_ndef_file_inner(
     report.backup = Some(backup_for_report.to_string_lossy().into_owned());
     let backup_s = cli_path(&backup_for_report.to_string_lossy())?;
 
+    if !ndef_tag_matches(session, &backup_home, &mut tag_ctx, &mut steps) {
+        report.message = "Метка не совпадает с backup, запись отменена".into();
+        report.steps = steps;
+        return Ok(report);
+    }
+
     if let Err(error) = run_safe_step(
         session,
         "write",
@@ -702,16 +875,14 @@ fn safe_write_ndef_file_inner(
         240,
         &mut steps,
     ) {
-        let rollback_ok = run_safe_step(
-            session,
-            "rollback",
-            &format!("hf mfu restore -f {backup_s}"),
-            240,
-            &mut steps,
-        )
-        .is_ok();
+        let (tag_ok, rollback_ok) =
+            rollback_ndef(session, &backup_s, &backup_home, &mut tag_ctx, &mut steps);
         report.rolled_back = rollback_ok;
-        report.message = format!("Запись не удалась: {error}");
+        report.message = if tag_ok {
+            format!("Запись не удалась: {error}")
+        } else {
+            format!("Запись не удалась: {error}. Откат отменён: метка сменилась")
+        };
         report.steps = steps;
         return Ok(report);
     }
@@ -723,16 +894,14 @@ fn safe_write_ndef_file_inner(
         180,
         &mut steps,
     ) {
-        let rollback_ok = run_safe_step(
-            session,
-            "rollback",
-            &format!("hf mfu restore -f {backup_s}"),
-            240,
-            &mut steps,
-        )
-        .is_ok();
+        let (tag_ok, rollback_ok) =
+            rollback_ndef(session, &backup_s, &backup_home, &mut tag_ctx, &mut steps);
         report.rolled_back = rollback_ok;
-        report.message = format!("Проверка не удалась: {error}");
+        report.message = if tag_ok {
+            format!("Проверка не удалась: {error}")
+        } else {
+            format!("Проверка не удалась: {error}. Откат отменён: метка сменилась")
+        };
         report.steps = steps;
         return Ok(report);
     }
@@ -744,16 +913,14 @@ fn safe_write_ndef_file_inner(
             ok: false,
             message: "клиент не создал файл verify".into(),
         });
-        let rollback_ok = run_safe_step(
-            session,
-            "rollback",
-            &format!("hf mfu restore -f {backup_s}"),
-            240,
-            &mut steps,
-        )
-        .is_ok();
+        let (tag_ok, rollback_ok) =
+            rollback_ndef(session, &backup_s, &backup_home, &mut tag_ctx, &mut steps);
         report.rolled_back = rollback_ok;
-        report.message = "Verify-файл не создан".into();
+        report.message = if tag_ok {
+            "Verify-файл не создан".into()
+        } else {
+            "Verify-файл не создан. Откат отменён: метка сменилась".into()
+        };
         report.steps = steps;
         return Ok(report);
     }
@@ -762,16 +929,14 @@ fn safe_write_ndef_file_inner(
         report.success = true;
         report.message = "NDEF записан и проверен".into();
     } else {
-        let rollback_ok = run_safe_step(
-            session,
-            "rollback",
-            &format!("hf mfu restore -f {backup_s}"),
-            240,
-            &mut steps,
-        )
-        .is_ok();
+        let (tag_ok, rollback_ok) =
+            rollback_ndef(session, &backup_s, &backup_home, &mut tag_ctx, &mut steps);
         report.rolled_back = rollback_ok;
-        report.message = "Verify не совпал с записанным NDEF".into();
+        report.message = if tag_ok {
+            "Verify не совпал с записанным NDEF".into()
+        } else {
+            "Verify не совпал с записанным NDEF. Откат отменён: метка сменилась".into()
+        };
     }
     report.steps = steps;
     Ok(report)
@@ -803,6 +968,12 @@ fn safe_write_mifare_inner(
     let force_arg = if force { " --force" } else { "" };
 
     let mut steps = Vec::new();
+    let mut check_seq = 0u32;
+    let mut tag_ctx = TagCheckCtx {
+        client_home,
+        stamp,
+        check_seq: &mut check_seq,
+    };
     let mut report = SafeWriteReport {
         success: false,
         backup: None,
@@ -823,14 +994,16 @@ fn safe_write_mifare_inner(
         report.steps = steps;
         return Ok(report);
     }
-    if !file_nonempty(&backup_home) {
+    let expected_size =
+        expected_mifare_size(mode).ok_or_else(|| format!("Неизвестный режим MIFARE: {mode}"))?;
+    if !file_has_size(&backup_home, expected_size) {
         steps.push(SafeWriteStep {
             label: "backup file".into(),
             command: backup_home.to_string_lossy().into_owned(),
             ok: false,
-            message: "клиент не создал файл backup".into(),
+            message: format!("ожидался дамп {expected_size} байт"),
         });
-        report.message = "Backup не создан, запись отменена".into();
+        report.message = "Backup неполный или неверного размера, запись отменена".into();
         report.steps = steps;
         return Ok(report);
     }
@@ -842,6 +1015,12 @@ fn safe_write_mifare_inner(
     report.backup = Some(backup_for_report.to_string_lossy().into_owned());
     let backup_s = cli_path(&backup_for_report.to_string_lossy())?;
 
+    if !mifare_tag_matches(session, mode, &key, &backup_home, &mut tag_ctx, &mut steps) {
+        report.message = "Метка не совпадает с backup, запись отменена".into();
+        report.steps = steps;
+        return Ok(report);
+    }
+
     if let Err(error) = run_safe_step(
         session,
         "write",
@@ -849,16 +1028,21 @@ fn safe_write_mifare_inner(
         360,
         &mut steps,
     ) {
-        let rollback_ok = run_safe_step(
+        let (tag_ok, rollback_ok) = rollback_mifare(
             session,
-            "rollback",
-            &format!("hf mf restore {mode} -f {backup_s}{key}"),
-            360,
+            mode,
+            &key,
+            &backup_s,
+            &backup_home,
+            &mut tag_ctx,
             &mut steps,
-        )
-        .is_ok();
+        );
         report.rolled_back = rollback_ok;
-        report.message = format!("Запись не удалась: {error}");
+        report.message = if tag_ok {
+            format!("Запись не удалась: {error}")
+        } else {
+            format!("Запись не удалась: {error}. Откат отменён: метка сменилась")
+        };
         report.steps = steps;
         return Ok(report);
     }
@@ -870,16 +1054,21 @@ fn safe_write_mifare_inner(
         360,
         &mut steps,
     ) {
-        let rollback_ok = run_safe_step(
+        let (tag_ok, rollback_ok) = rollback_mifare(
             session,
-            "rollback",
-            &format!("hf mf restore {mode} -f {backup_s}{key}"),
-            360,
+            mode,
+            &key,
+            &backup_s,
+            &backup_home,
+            &mut tag_ctx,
             &mut steps,
-        )
-        .is_ok();
+        );
         report.rolled_back = rollback_ok;
-        report.message = format!("Проверка не удалась: {error}");
+        report.message = if tag_ok {
+            format!("Проверка не удалась: {error}")
+        } else {
+            format!("Проверка не удалась: {error}. Откат отменён: метка сменилась")
+        };
         report.steps = steps;
         return Ok(report);
     }
@@ -891,16 +1080,21 @@ fn safe_write_mifare_inner(
             ok: false,
             message: "клиент не создал файл verify".into(),
         });
-        let rollback_ok = run_safe_step(
+        let (tag_ok, rollback_ok) = rollback_mifare(
             session,
-            "rollback",
-            &format!("hf mf restore {mode} -f {backup_s}{key}"),
-            360,
+            mode,
+            &key,
+            &backup_s,
+            &backup_home,
+            &mut tag_ctx,
             &mut steps,
-        )
-        .is_ok();
+        );
         report.rolled_back = rollback_ok;
-        report.message = "Verify-файл не создан".into();
+        report.message = if tag_ok {
+            "Verify-файл не создан".into()
+        } else {
+            "Verify-файл не создан. Откат отменён: метка сменилась".into()
+        };
         report.steps = steps;
         return Ok(report);
     }
@@ -909,16 +1103,21 @@ fn safe_write_mifare_inner(
         report.success = true;
         report.message = "MIFARE записан и проверен".into();
     } else {
-        let rollback_ok = run_safe_step(
+        let (tag_ok, rollback_ok) = rollback_mifare(
             session,
-            "rollback",
-            &format!("hf mf restore {mode} -f {backup_s}{key}"),
-            360,
+            mode,
+            &key,
+            &backup_s,
+            &backup_home,
+            &mut tag_ctx,
             &mut steps,
-        )
-        .is_ok();
+        );
         report.rolled_back = rollback_ok;
-        report.message = "Verify не совпал с записанным дампом".into();
+        report.message = if tag_ok {
+            "Verify не совпал с записанным дампом".into()
+        } else {
+            "Verify не совпал с записанным дампом. Откат отменён: метка сменилась".into()
+        };
     }
     report.steps = steps;
     Ok(report)
@@ -958,14 +1157,17 @@ pub async fn safe_write_ndef_record(
 ) -> Result<SafeWriteReport, String> {
     let bytes = ndef_bytes(&payload)?;
     let path = temp_ndef_file(&bytes)?;
+    let cleanup = path.clone();
     let home = client_home(&state)?;
     let session = write_session(&state)?;
     let dumps_dir = state.dumps_dir.clone();
-    tauri::async_runtime::spawn_blocking(move || {
+    let report = tauri::async_runtime::spawn_blocking(move || {
         safe_write_ndef_file_inner(&session, &path, &home, &dumps_dir)
     })
     .await
-    .map_err(|error| format!("Safe Write прерван: {error}"))?
+    .map_err(|error| format!("Safe Write прерван: {error}"))?;
+    let _ = std::fs::remove_file(cleanup);
+    report
 }
 
 #[tauri::command]
@@ -1413,6 +1615,59 @@ pub fn delete_dump(state: State<'_, AppState>, path: String) -> Result<(), Strin
     Ok(())
 }
 
+fn is_blocked_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            let octets = v4.octets();
+            v4.is_loopback()
+                || v4.is_private()
+                || v4.is_link_local()
+                || v4.is_unspecified()
+                || v4.is_broadcast()
+                || v4.is_multicast()
+                || octets[0] == 0
+                || (octets[0] == 100 && (64..=127).contains(&octets[1]))
+                || (octets[0] == 192 && octets[1] == 0 && octets[2] == 0)
+                || (octets[0] == 198 && (18..=19).contains(&octets[1]))
+                || (octets[0] == 192 && octets[1] == 0 && octets[2] == 2)
+                || (octets[0] == 198 && octets[1] == 51 && octets[2] == 100)
+                || (octets[0] == 203 && octets[1] == 0 && octets[2] == 113)
+                || octets[0] >= 240
+        }
+        IpAddr::V6(v6) => {
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return is_blocked_ip(IpAddr::V4(v4));
+            }
+            let segments = v6.segments();
+            v6.is_loopback()
+                || v6.is_unspecified()
+                || v6.is_unique_local()
+                || v6.is_unicast_link_local()
+                || v6.is_multicast()
+                || (segments[0] == 0x2001 && segments[1] == 0x0db8)
+        }
+    }
+}
+
+fn host_is_blocked(host: &str) -> bool {
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    if host == "localhost"
+        || host.ends_with(".localhost")
+        || host.ends_with(".local")
+        || host.ends_with(".lan")
+        || host.ends_with(".internal")
+        || host.ends_with(".home")
+        || host.ends_with(".corp")
+    {
+        return true;
+    }
+    let bare = host
+        .strip_prefix('[')
+        .and_then(|value| value.strip_suffix(']'))
+        .unwrap_or(&host);
+    bare.parse::<IpAddr>().map(is_blocked_ip).unwrap_or(false)
+}
+
 fn validate_public_url(raw: &str, require_https: bool) -> Result<reqwest::Url, String> {
     let url =
         reqwest::Url::parse(raw.trim()).map_err(|error| format!("Некорректный URL: {error}"))?;
@@ -1424,26 +1679,9 @@ fn validate_public_url(raw: &str, require_https: bool) -> Result<reqwest::Url, S
     }
     let host = url
         .host_str()
-        .ok_or_else(|| "В URL нет хоста".to_string())?
-        .to_ascii_lowercase();
-    if host == "localhost" || host.ends_with(".localhost") || host.ends_with(".local") {
-        return Err("Локальные адреса запрещены".into());
-    }
-    if let Ok(ip) = host.parse::<IpAddr>() {
-        let blocked = match ip {
-            IpAddr::V4(v4) => {
-                v4.is_loopback() || v4.is_private() || v4.is_link_local() || v4.is_unspecified()
-            }
-            IpAddr::V6(v6) => {
-                v6.is_loopback()
-                    || v6.is_unspecified()
-                    || v6.is_unique_local()
-                    || v6.is_unicast_link_local()
-            }
-        };
-        if blocked {
-            return Err("Приватные и локальные адреса запрещены".into());
-        }
+        .ok_or_else(|| "В URL нет хоста".to_string())?;
+    if host_is_blocked(host) {
+        return Err("Локальные и приватные адреса запрещены".into());
     }
     Ok(url)
 }
@@ -1454,10 +1692,17 @@ pub async fn fetch_text(url: String) -> Result<String, String> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(20))
         .user_agent(format!("Proxmark-Studio/{}", env!("CARGO_PKG_VERSION")))
-        .redirect(reqwest::redirect::Policy::limited(5))
+        .https_only(true)
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if validate_public_url(attempt.url().as_str(), true).is_ok() {
+                attempt.follow()
+            } else {
+                attempt.stop()
+            }
+        }))
         .build()
         .map_err(|error| format!("HTTP-клиент: {error}"))?;
-    let response = client
+    let mut response = client
         .get(parsed)
         .header(
             reqwest::header::ACCEPT,
@@ -1475,14 +1720,18 @@ pub async fn fetch_text(url: String) -> Result<String, String> {
             return Err("Ответ больше 4 МБ".into());
         }
     }
-    let bytes = response
-        .bytes()
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
         .await
-        .map_err(|error| format!("Чтение ответа: {error}"))?;
-    if bytes.len() > 4 * 1024 * 1024 {
-        return Err("Ответ больше 4 МБ".into());
+        .map_err(|error| format!("Чтение ответа: {error}"))?
+    {
+        if bytes.len() + chunk.len() > 4 * 1024 * 1024 {
+            return Err("Ответ больше 4 МБ".into());
+        }
+        bytes.extend_from_slice(&chunk);
     }
-    String::from_utf8(bytes.to_vec()).map_err(|_| "Ответ не является UTF-8 текстом".into())
+    String::from_utf8(bytes).map_err(|_| "Ответ не является UTF-8 текстом".into())
 }
 
 #[tauri::command]
@@ -1491,7 +1740,10 @@ pub fn open_url(url: String) -> Result<(), String> {
     let trimmed = parsed.as_str();
     #[cfg(windows)]
     {
-        std::process::Command::new("rundll32")
+        let rundll32 = std::env::var_os("SystemRoot")
+            .map(|root| PathBuf::from(root).join("System32").join("rundll32.exe"))
+            .unwrap_or_else(|| PathBuf::from("rundll32.exe"));
+        std::process::Command::new(rundll32)
             .args(["url.dll,FileProtocolHandler", trimmed])
             .spawn()
             .map_err(|error| format!("Не удалось открыть ссылку: {error}"))?;
@@ -1880,6 +2132,11 @@ pub fn import_recipes(state: State<'_, AppState>) -> Result<Option<usize>, Strin
     else {
         return Ok(None);
     };
+    let meta =
+        std::fs::metadata(&path).map_err(|error| format!("Не удалось прочитать файл: {error}"))?;
+    if meta.len() > 5 * 1024 * 1024 {
+        return Err("Файл рецептов больше 5 МБ".into());
+    }
     let text = std::fs::read_to_string(&path)
         .map_err(|error| format!("Не удалось прочитать файл: {error}"))?;
     if text.len() > 5 * 1024 * 1024 {
@@ -2158,4 +2415,40 @@ pub fn delete_dictionary(state: State<'_, AppState>, id: i64) -> Result<(), Stri
         let _ = std::fs::remove_file(path);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod security_tests {
+    use super::*;
+
+    #[test]
+    fn blocks_local_and_trailing_dot_hosts() {
+        assert!(host_is_blocked("localhost"));
+        assert!(host_is_blocked("localhost."));
+        assert!(host_is_blocked("printer.local"));
+        assert!(host_is_blocked("router.lan"));
+        assert!(host_is_blocked("metadata.google.internal"));
+        assert!(!host_is_blocked("api.github.com"));
+        assert!(!host_is_blocked("example.com."));
+    }
+
+    #[test]
+    fn blocks_private_and_mapped_ips() {
+        assert!(is_blocked_ip("127.0.0.1".parse().unwrap()));
+        assert!(is_blocked_ip("10.0.0.1".parse().unwrap()));
+        assert!(is_blocked_ip("169.254.169.254".parse().unwrap()));
+        assert!(is_blocked_ip("::1".parse().unwrap()));
+        assert!(is_blocked_ip("fd00::1".parse().unwrap()));
+        assert!(is_blocked_ip("::ffff:127.0.0.1".parse().unwrap()));
+        assert!(!is_blocked_ip("1.1.1.1".parse().unwrap()));
+        assert!(!is_blocked_ip("2606:4700:4700::1111".parse().unwrap()));
+    }
+
+    #[test]
+    fn rejects_private_urls() {
+        assert!(validate_public_url("https://[::1]/", true).is_err());
+        assert!(validate_public_url("https://127.0.0.1./", true).is_err());
+        assert!(validate_public_url("http://example.com/", true).is_err());
+        assert!(validate_public_url("https://example.com/", true).is_ok());
+    }
 }

@@ -417,6 +417,23 @@ impl Storage {
         Ok(())
     }
 
+    pub fn rewrite_legacy_paths(
+        &self,
+        old_prefix: &str,
+        new_prefix: &str,
+    ) -> Result<(), StorageError> {
+        let pattern = format!("{old_prefix}%");
+        self.conn.execute(
+            "UPDATE dictionaries SET path = REPLACE(path, ?1, ?2) WHERE path LIKE ?3",
+            params![old_prefix, new_prefix, pattern],
+        )?;
+        self.conn.execute(
+            "UPDATE cards SET dump_path = REPLACE(dump_path, ?1, ?2) WHERE dump_path LIKE ?3",
+            params![old_prefix, new_prefix, pattern],
+        )?;
+        Ok(())
+    }
+
     pub fn delete_dictionary(&self, id: i64) -> Result<Option<String>, StorageError> {
         let path: Option<String> = self
             .conn

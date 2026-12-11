@@ -44,6 +44,10 @@ impl AppState {
 
         let storage = Storage::open(&data_dir.join("proxmarkstudio.db"))
             .map_err(|e| format!("Не удалось открыть базу: {e}"))?;
+        if let Some(old_dir) = paths::legacy_data_prefix() {
+            let _ = storage
+                .rewrite_legacy_paths(&old_dir.to_string_lossy(), &data_dir.to_string_lossy());
+        }
         let settings = storage
             .load_settings()
             .map_err(|e| format!("Не удалось загрузить настройки: {e}"))?

@@ -243,9 +243,7 @@ export default function UpdatesPage({ t, lines, session, onRun }: Props) {
 
   const openRelease = () => {
     const url = release?.html_url ?? RELEASES_PAGE;
-    void call("open_url", { url }).catch(() => {
-      window.open(url, "_blank", "noopener");
-    });
+    void call("open_url", { url }).catch(() => undefined);
   };
 
   const pickFirmware = useCallback(async (setter: (path: string) => void) => {

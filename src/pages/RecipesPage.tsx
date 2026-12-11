@@ -342,7 +342,7 @@ export default function RecipesPage({ t }: Props) {
           const payload = event.payload;
           if (payload.type !== "output") return;
           if (payload.stream === "echo") return;
-          if (payload.line.includes("__WB_DONE_")) return;
+          if (payload.line.includes("__PROXMARK_STUDIO_DONE_")) return;
             setConsoleLines((previous) => {
               const next = [...previous, payload.line];
               return next.length > 5000 ? next.slice(-5000) : next;

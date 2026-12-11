@@ -25,7 +25,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'",
       "freezePrototype": true
     }
   },
@@ -39,6 +39,7 @@
     "longDescription": "Proxmark Studio is a Windows desktop GUI for Proxmark3 Easy/RDV4. It drives the official Iceman client and adds Safe Write, dumps, recipes, diagnostics and RFID tools.",
     "license": "GPL-3.0-or-later",
     "licenseFile": "../LICENSE",
+    "resources": ["../NOTICE", "../THIRD_PARTY.md"],
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper"

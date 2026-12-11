@@ -23,8 +23,12 @@
 /.proxmark3/
 /.proxmarkstudio/
 /.pm3workbench/
+**/.proxmark3/
+**/.proxmarkstudio/
+**/.pm3workbench/
 /dumps/
 /traces/
+/dictionaries/
 /data/
 /dump/
 docs/generated/
@@ -36,6 +40,7 @@ docs/generated/
 *.orig
 *.rej
 *.swp
+*.dmp
 .DS_Store
 Thumbs.db
 
@@ -47,7 +52,14 @@ Thumbs.db
 *.pm3
 *.dic
 *.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
 *.db
+*.db-wal
+*.db-shm
 
 # Secrets and local configuration
 .env
@@ -56,3 +68,7 @@ Thumbs.db
 *.key
 *.p12
 *.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519

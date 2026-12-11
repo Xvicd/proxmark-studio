@@ -17,7 +17,7 @@ A Windows desktop studio for **Proxmark3 Easy / RDV4**. It does not reimplement 
 - Device diagnostics (`hw version`, `hw tune`, `hf/lf search`) with structured cards.
 - Full Iceman command catalog (1024 commands, 1025 help entries) and a parameter builder.
 - Dump library, HEX viewer, dump comparison, MIFARE cards, Chameleon Ultra JSON export.
-- **Safe Write** for MIFARE Classic and NDEF: backup → write → verify → rollback.
+- **Safe Write** for MIFARE Classic and NDEF: backup + size/UID check → write → verify → rollback; rollback is refused if the tag UID changed.
 - NDEF editor: URL, text, vCard, WiFi, raw file.
 - T5577/LF tools: detect, dump, read/write block, restore, `--verify`.
 - Trace Viewer and a basic signal graph.
@@ -38,10 +38,12 @@ The Iceman client and firmware are **not bundled**; they are separate GPL-3.0 co
 
 From a release:
 
-1. Download `Proxmark Studio_0.3.0_x64-setup.exe` or `.msi`.
+1. Download `Proxmark Studio_0.3.0_x64-setup.exe` (per-user, `%LOCALAPPDATA%`, no admin) or `.msi` (per-machine, `Program Files`, admin required).
 2. Install and launch.
 3. Set the `proxmark3.exe` path and COM port.
 4. Connect and refresh the command catalog.
+
+Installers are unsigned — verify SHA256 against the release. There is no portable ZIP in 0.3.0.
 
 From source:
 
@@ -60,7 +62,7 @@ See [docs/INSTALL.md](docs/INSTALL.md) and [docs/BUILD.md](docs/BUILD.md).
 
 ## Safety
 
-- Safe Write creates a backup, verifies the write and rolls back on mismatch — but it does not replace the confirmation dialog.
+- Safe Write creates a backup, checks its size and the tag UID, verifies the write and rolls back on mismatch. If the tag UID changed, rollback is refused.
 - T5577 block 0 is configuration; block 7 is the password. Do not write random data.
 - NTAG CC/lock bits are OTP/irreversible; formatting a clean NTAG needs a backup.
 - MIFARE sector trailers can lock a sector if access bits or keys are wrong.
@@ -96,3 +98,7 @@ npm audit --omit=dev
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Report vulnerabilities via GitHub Security Advisories.
+
+---
+
+**Disclaimer.** This project is intended for your own tags and systems where you have permission. The authors are not responsible for use against third-party systems, data loss, or hardware damage.

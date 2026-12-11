@@ -1,0 +1,30 @@
+Proxmark Studio
+Copyright (C) 2026 Idris Gindullin
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+
+Third-party components
+======================
+
+Proxmark Studio is a separate application. It does not include the Iceman
+client (`proxmark3.exe`), Proxmark3 firmware, or the official Iceman
+dictionaries. Those are separate GPL-3.0 components installed by the user.
+
+The application bundles third-party Rust and npm libraries. Their licenses are
+listed in Cargo.lock/package-lock.json and summarized in THIRD_PARTY.md.
+WebView2 is a Microsoft component and is not included; the installer uses the
+system WebView2 Runtime or its bootstrapper.
+
+The bundled Iceman --fulltext help snapshot may contain public documentation
+examples, including a test EC private key from upstream. It is not a project
+credential.

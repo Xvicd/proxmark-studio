@@ -1,6 +1,6 @@
 # Proxmark Studio
 
-[![CI](https://github.com/idris-gindullin/proxmark-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/idris-gindullin/proxmark-studio/actions/workflows/ci.yml)
+[![CI](https://github.com/Gindullin/proxmark-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Gindullin/proxmark-studio/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-lightgrey.svg)](#требования)
 [![Version](https://img.shields.io/badge/version-0.3.0-green.svg)](CHANGELOG.md)
@@ -19,9 +19,10 @@
 
 ## Возможности
 
-- **Устройство и диагностика** — `hw version`, `hw status`, `hw tune`, `hf search`, `lf search`; разбор в карточки: антенны, UID/ATQA/SAK, тип метки.- **Консоль и команды** — полный каталог Iceman (1024 команды, 1025 записей справки), конструктор параметров, предупреждения для опасных команд.
+- **Устройство и диагностика** — `hw version`, `hw status`, `hw tune`, `hf search`, `lf search`; разбор в карточки: антенны, UID/ATQA/SAK, тип метки.
+- **Консоль и команды** — полный каталог Iceman (1024 команды, 1025 записей справки), конструктор параметров, предупреждения для опасных команд.
 - **Библиотека дампов** — HEX-просмотр, разметка MIFARE, сравнение двух дампов, карточки карт, экспорт в JSON для Chameleon Ultra GUI.
-- **Safe Write** — backup → запись → verify → откат при ошибке для MIFARE Classic и NDEF; отчёт по шагам.
+- **Safe Write** — backup + проверка размера/UID → запись → verify → откат при ошибке для MIFARE Classic и NDEF; при смене метки откат отменяется.
 - **NDEF-редактор** — ссылка, текст, vCard, WiFi, сырой файл; запись на NTAG/Ultralight.
 - **T5577/LF** — detect, dump, чтение/запись блока, restore, `--verify`.
 - **Trace Viewer** — `trace list`, save/load, текст/hex, фильтр.
@@ -45,12 +46,12 @@
 
 ### Из релиза
 
-1. Скачайте `Proxmark Studio_0.3.0_x64-setup.exe` или `.msi` из Releases.
+1. Скачайте `Proxmark Studio_0.3.0_x64-setup.exe` (per-user, `%LOCALAPPDATA%`, без администратора) или `.msi` (per-machine, `Program Files`, нужен администратор).
 2. Установите и запустите.
 3. Укажите путь к `proxmark3.exe` и COM-порт в настройках.
 4. Подключитесь и обновите каталог команд.
 
-Установщик пока не подписан — сверяйте SHA256 с релизом.
+Установщики пока не подписаны — сверяйте SHA256 с релизом. Портативного ZIP в 0.3.0 нет.
 
 ### Из исходников
 
