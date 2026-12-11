@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import {
+  FileDown,
   FileText,
   KeyRound,
   RefreshCw,
@@ -11,12 +12,20 @@ import {
 } from "lucide-react";
 
 import { call } from "../api";
-import type { DumpFile, Job, Pm3Event, SessionState } from "../types";
+import { buildSafeWriteReport } from "../lib/report";
+import type {
+  DumpComparison,
+  DumpFile,
+  Job,
+  Pm3Event,
+  SessionState,
+} from "../types";
 
 type Props = {
   t: (key: string) => string;
   session: SessionState | null;
   jobs: Record<number, Job>;
+  expert?: boolean;
 };
 
 type Status = { kind: "success" | "error" | "info"; text: string } | null;
@@ -51,7 +60,7 @@ function isMifareDump(dump: DumpFile): boolean {
   );
 }
 
-export default function WritePage({ t, session, jobs }: Props) {
+export default function WritePage({ t, session, jobs, expert = false }: Props) {
   const [dumps, setDumps] = useState<DumpFile[]>([]);
   const [loading, setLoading] = useState(false);
   const [running, setRunning] = useState(false);
@@ -62,6 +71,7 @@ export default function WritePage({ t, session, jobs }: Props) {
   const [safeBusy, setSafeBusy] = useState(false);
   const safeBusyRef = useRef(false);
   const [safeReport, setSafeReport] = useState<SafeWriteReport | null>(null);
+  const [comparison, setComparison] = useState<DumpComparison | null>(null);
   const [status, setStatus] = useState<Status>(null);
   const [lines, setLines] = useState<string[]>([]);
   const [showConsole, setShowConsole] = useState(true);
@@ -101,6 +111,13 @@ export default function WritePage({ t, session, jobs }: Props) {
           dump.size > 0 &&
           dump.size <= 512,
       ),
+    [dumps],
+  );
+  const backups = useMemo(
+    () =>
+      dumps
+        .filter((dump) => /^safe-mf-.*-backup\.bin$/i.test(dump.name))
+        .slice(0, 20),
     [dumps],
   );
 
@@ -289,6 +306,69 @@ export default function WritePage({ t, session, jobs }: Props) {
       );
     }
   }, [dumpPath, force, keyPath, safeWrite, start, startSafe, t]);
+
+  const compareBackup = useCallback(
+    async (backup: DumpFile) => {
+      if (!dumpPath) {
+        setStatus({ kind: "error", text: t("write.needDump") });
+        return;
+      }
+      try {
+        const result = await call<DumpComparison>("compare_dumps", {
+          left: dumpPath,
+          right: backup.path,
+          blockSize: 16,
+          maxBlocks: 64,
+        });
+        setComparison(result);
+      } catch (cause) {
+        setStatus({
+          kind: "error",
+          text: cause instanceof Error ? cause.message : String(cause),
+        });
+      }
+    },
+    [dumpPath, t],
+  );
+
+  const restoreBackup = useCallback(
+    (backup: DumpFile) => {
+      if (
+        !window.confirm(
+          t("write.confirmRestoreBackup").replace("{name}", backup.name),
+        )
+      ) {
+        return;
+      }
+      void start(() =>
+        call<number>("write_mifare_restore", {
+          dumpPath: backup.path,
+          keyPath: keyPath || null,
+          force: false,
+        }),
+      );
+    },
+    [keyPath, start, t],
+  );
+
+  const exportSafeReport = useCallback(async () => {
+    if (!safeReport) return;
+    try {
+      const dumpName =
+        dumps.find((dump) => dump.path === dumpPath)?.name ?? "Safe Write";
+      const html = buildSafeWriteReport(safeReport, dumpName, false);
+      const saved = await call<string | null>("save_report", {
+        defaultName: "safe-write-report.html",
+        content: html,
+      });
+      if (saved) setStatus({ kind: "success", text: t("report.saved") });
+    } catch (cause) {
+      setStatus({
+        kind: "error",
+        text: cause instanceof Error ? cause.message : String(cause),
+      });
+    }
+  }, [dumps, dumpPath, safeReport, t]);
 
   const writeEm = useCallback(() => {
     const id = emId.trim().replace(/\s+/g, "").toUpperCase();
@@ -652,17 +732,19 @@ export default function WritePage({ t, session, jobs }: Props) {
                 ))}
               </select>
             </label>
-            <label className="toggle-row">
-              <div>
-                <strong>{t("write.force")}</strong>
-                <span className="muted">{t("write.forceHint")}</span>
-              </div>
-              <input
-                type="checkbox"
-                checked={force}
-                onChange={(event) => setForce(event.target.checked)}
-              />
-            </label>
+            {expert ? (
+              <label className="toggle-row">
+                <div>
+                  <strong>{t("write.force")}</strong>
+                  <span className="muted">{t("write.forceHint")}</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={force}
+                  onChange={(event) => setForce(event.target.checked)}
+                />
+              </label>
+            ) : null}
             <p className="callout warning">{t("write.backupHint")}</p>
             <button
               type="button"
@@ -723,6 +805,82 @@ export default function WritePage({ t, session, jobs }: Props) {
           </section>
         </div>
 
+        <section className="card backup-history">
+          <div className="card-head">
+            <div>
+              <h3>{t("write.backups")}</h3>
+              <p className="muted">{t("write.backupsHint")}</p>
+            </div>
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={() => void load()}
+              disabled={loading}
+            >
+              <RefreshCw className={loading ? "spin" : ""} size={14} />
+              {t("write.refresh")}
+            </button>
+          </div>
+          {backups.length === 0 ? (
+            <p className="muted">{t("write.noBackups")}</p>
+          ) : (
+            <div className="backup-list">
+              {backups.map((backup) => (
+                <div className="backup-row" key={backup.path}>
+                  <div className="backup-meta">
+                    <strong>{backup.name}</strong>
+                    <span>
+                      {new Date(backup.modified).toLocaleString()} ·{" "}
+                      {formatSize(backup.size)}
+                    </span>
+                  </div>
+                  <div className="actions">
+                    <button
+                      type="button"
+                      className="btn ghost small"
+                      onClick={() => void compareBackup(backup)}
+                      disabled={!dumpPath || globalBusy}
+                    >
+                      {t("write.compare")}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn ghost small danger"
+                      onClick={() => restoreBackup(backup)}
+                      disabled={globalBusy || !sessionReady}
+                    >
+                      {t("write.restore")}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {comparison ? (
+            <div className="backup-diff">
+              <p className="muted">
+                {t("write.diffSummary")
+                  .replace("{blocks}", String(comparison.changed_blocks))
+                  .replace("{bytes}", String(comparison.changed_bytes))}
+              </p>
+              {comparison.identical ? (
+                <p className="callout success">{t("write.diffIdentical")}</p>
+              ) : (
+                <div className="backup-diff-list">
+                  {comparison.blocks.slice(0, 6).map((block) => (
+                    <div className="backup-diff-row" key={block.block}>
+                      <span>#{block.block}</span>
+                      <code>{block.before}</code>
+                      <span>→</span>
+                      <code>{block.after}</code>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
+        </section>
+
         {safeReport && (
           <section className={`safe-report ${safeReport.success ? "ok" : "bad"}`}>
             <div className="card-head">
@@ -730,11 +888,23 @@ export default function WritePage({ t, session, jobs }: Props) {
                 <h3>{t("write.safeReport")}</h3>
                 <p className="muted">{safeReport.message}</p>
               </div>
-              <span
-                className={`badge ${safeReport.success ? "success" : "danger"}`}
-              >
-                {safeReport.success ? t("write.safeOk") : t("write.safeFail")}
-              </span>
+              <div className="actions">
+                <button
+                  type="button"
+                  className="btn ghost small"
+                  onClick={() => void exportSafeReport()}
+                >
+                  <FileDown size={14} />
+                  {t("report.save")}
+                </button>
+                <span
+                  className={`badge ${
+                    safeReport.success ? "success" : "danger"
+                  }`}
+                >
+                  {safeReport.success ? t("write.safeOk") : t("write.safeFail")}
+                </span>
+              </div>
             </div>
             <div className="safe-meta">
               <div>

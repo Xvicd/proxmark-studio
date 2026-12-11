@@ -648,6 +648,26 @@ pub fn pick_data_save_file(default_name: Option<String>) -> Option<String> {
         .map(|path| path.to_string_lossy().into_owned())
 }
 
+#[tauri::command]
+pub fn save_report(default_name: String, content: String) -> Result<Option<String>, String> {
+    let mut dialog = rfd::FileDialog::new()
+        .add_filter("HTML report", &["html", "htm"])
+        .set_title("Сохранить отчёт");
+    dialog = dialog.set_file_name(
+        default_name
+            .trim()
+            .is_empty()
+            .then_some("proxmark-report.html")
+            .unwrap_or(default_name.trim()),
+    );
+    let Some(path) = dialog.save_file() else {
+        return Ok(None);
+    };
+    std::fs::write(&path, content)
+        .map_err(|error| format!("Не удалось сохранить отчёт: {error}"))?;
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
 fn unique_save_base(prefix: &str) -> Result<String, String> {
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)

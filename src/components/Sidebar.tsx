@@ -22,6 +22,7 @@ type Props = {
   session: SessionState | null;
   appInfo: AppInfo | null;
   t: (key: string) => string;
+  expert: boolean;
 };
 
 const items: Array<{ page: Page; icon: typeof LayoutDashboard; key: string }> = [
@@ -45,7 +46,13 @@ export default function Sidebar({
   session,
   appInfo,
   t,
+  expert,
 }: Props) {
+  const visibleItems = expert
+    ? items
+    : items.filter(
+        (item) => item.page !== "commands" && item.page !== "operations",
+      );
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -57,7 +64,7 @@ export default function Sidebar({
       </div>
 
       <nav className="nav">
-        {items.map((item) => {
+        {visibleItems.map((item) => {
           const Icon = item.icon;
           return (
             <button

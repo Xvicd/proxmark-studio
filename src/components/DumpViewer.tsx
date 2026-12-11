@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Box,
   Cpu,
+  FileDown,
   FileText,
   KeyRound,
   RefreshCw,
@@ -12,6 +13,8 @@ import {
 
 import { call, isTauri } from "../api";
 import { auditMifareDump, type DumpAcl } from "../lib/acl";
+import { buildDumpReport } from "../lib/report";
+import SectorMap from "./SectorMap";
 import {
   asciiOf,
   bytesToHex,
@@ -41,6 +44,9 @@ export default function DumpViewer({
   const [exporting, setExporting] = useState(false);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [redact, setRedact] = useState(false);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportMessage, setReportMessage] = useState<string | null>(null);
   const bytes = useMemo(() => decodeBase64(dump.data_b64), [dump.data_b64]);
   const rows = useMemo(() => chunkRows(bytes, 16), [bytes]);
   const blocks = useMemo(() => parseMifareBlocks(bytes), [bytes]);
@@ -88,6 +94,48 @@ export default function DumpViewer({
     }
   };
 
+  const saveReport = async () => {
+    setReportBusy(true);
+    setReportMessage(null);
+    try {
+      const keys = acl
+        ? acl.sectors.reduce(
+            (count, sector) =>
+              count +
+              (sector.keyA && !sector.keyA.startsWith("-") ? 1 : 0) +
+              (sector.keyB && !sector.keyB.startsWith("-") ? 1 : 0),
+            0,
+          )
+        : undefined;
+      const html = buildDumpReport({
+        name: dump.name,
+        path: dump.path,
+        size: bytes.length,
+        info: info
+          ? {
+              uid: info.uid,
+              sak: info.sak,
+              atqa: info.atqa,
+              kind: info.size,
+              size: bytes.length,
+              keys,
+            }
+          : null,
+        acl,
+        redact,
+      });
+      const saved = await call<string | null>("save_report", {
+        defaultName: `${dump.name.replace(/\.[^.]+$/, "")}-report.html`,
+        content: html,
+      });
+      if (saved) setReportMessage(t("report.saved"));
+    } catch (cause) {
+      setReportMessage(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setReportBusy(false);
+    }
+  };
+
   return (
     <section className={`card dump-viewer ${compact ? "compact" : ""}`}>
       <div className="card-head">
@@ -100,22 +148,6 @@ export default function DumpViewer({
           </p>
         </div>
         <div className="actions">
-          {canExportCu && (
-            <button
-              type="button"
-              className="btn ghost small"
-              onClick={() => void exportForCu()}
-              disabled={exporting}
-              title={t("library.exportCuHint")}
-            >
-              {exporting ? (
-                <RefreshCw className="spin" size={14} />
-              ) : (
-                <Upload size={14} />
-              )}
-              {t("library.exportCu")}
-            </button>
-          )}
           <button type="button" className="btn ghost small" onClick={onClose}>
             <X size={15} />
             {t("common.close")}
@@ -123,8 +155,50 @@ export default function DumpViewer({
         </div>
       </div>
 
+      <div className="dump-actions">
+        {canExportCu && (
+          <button
+            type="button"
+            className="btn ghost small"
+            onClick={() => void exportForCu()}
+            disabled={exporting}
+            title={t("library.exportCuHint")}
+          >
+            {exporting ? (
+              <RefreshCw className="spin" size={14} />
+            ) : (
+              <Upload size={14} />
+            )}
+            {t("library.exportCu")}
+          </button>
+        )}
+        <label className="check report-redact" title={t("report.redactHint")}>
+          <input
+            type="checkbox"
+            checked={redact}
+            onChange={(event) => setRedact(event.target.checked)}
+          />
+          <span>{t("report.redact")}</span>
+        </label>
+        <button
+          type="button"
+          className="btn ghost small"
+          onClick={() => void saveReport()}
+          disabled={reportBusy}
+          title={t("report.saveHint")}
+        >
+          {reportBusy ? (
+            <RefreshCw className="spin" size={14} />
+          ) : (
+            <FileDown size={14} />
+          )}
+          {t("report.save")}
+        </button>
+      </div>
+
       {exportMessage && <p className="callout success">{exportMessage}</p>}
       {exportError && <p className="callout warning">{exportError}</p>}
+      {reportMessage && <p className="callout">{reportMessage}</p>}
 
       <div className="tabs">
         <button
@@ -281,6 +355,7 @@ export default function DumpViewer({
                       .replace("{warn}", String(acl.counts.warn))
                   : t("acl.noIssues")}
               </p>
+              <SectorMap acl={acl} t={t} />
               <div className="table-wrap">
                 <table>
                   <thead>

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Database,
+  Download,
+  FolderOpen,
   KeyRound,
   Play,
   RefreshCw,
@@ -10,20 +12,24 @@ import {
   ShieldAlert,
   Square,
   Terminal,
+  Upload,
   Wifi,
   WifiOff,
 } from "lucide-react";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 
 import { call, isTauri, onPm3Event } from "../api";
+import { collectHints } from "../lib/hints";
 import { parseKeyMatrix, type KeyMatrix } from "../lib/keyMatrix";
-import type { DictionaryInfo, SessionState } from "../types";
+import type { Card, DictionaryInfo, SessionState } from "../types";
 
 type Props = {
   t: (key: string) => string;
   session: SessionState | null;
   onConnect: () => void;
+  onNavigate?: (page: "library" | "write" | "cards") => void;
   embedded?: boolean;
+  expert?: boolean;
 };
 
 type Mode =
@@ -68,6 +74,24 @@ function errorText(error: unknown): string {
 
 function sizeFlag(size: Size): string {
   return `--${size}`;
+}
+
+function dumpCommandFor(card: CardInfo): string | null {
+  const type = (card.type ?? "").toLowerCase();
+  if (type.includes("mifare classic")) {
+    if (type.includes("4k")) return "hf mf dump --4k";
+    if (type.includes("2k")) return "hf mf dump --2k";
+    if (type.includes("mini")) return "hf mf dump --mini";
+    if (type.includes("1k")) return "hf mf dump --1k";
+    return "hf mf dump";
+  }
+  if (type.includes("ntag") || type.includes("ultralight")) {
+    return "hf mfu dump";
+  }
+  if (type.includes("t55")) {
+    return "lf t55xx dump";
+  }
+  return null;
 }
 
 function buildCommand(options: {
@@ -172,7 +196,9 @@ export default function KeysPage({
   t,
   session,
   onConnect,
+  onNavigate,
   embedded = false,
+  expert = false,
 }: Props) {
   const [mode, setMode] = useState<Mode>("dictionary");
   const [size, setSize] = useState<Size>("1k");
@@ -196,12 +222,21 @@ export default function KeysPage({
   const [saveName, setSaveName] = useState("");
   const [saving, setSaving] = useState(false);
   const [activeCommand, setActiveCommand] = useState("");
+  const [dumpReady, setDumpReady] = useState(false);
+  const [savingCard, setSavingCard] = useState(false);
+  const visibleModes = expert
+    ? MODES
+    : MODES.filter((item) => item.id !== "staticnested");
+
+  useEffect(() => {
+    if (!expert && mode === "staticnested") setMode("dictionary");
+  }, [expert, mode]);
 
   const logRef = useRef<string[]>([]);
   const captureRef = useRef(false);
   const activeJobRef = useRef<number | null>(null);
   const pendingCommandRef = useRef<string | null>(null);
-  const kindRef = useRef<"scan" | "check" | "attack" | null>(null);
+  const kindRef = useRef<"scan" | "check" | "attack" | "dump" | null>(null);
   const startedRef = useRef<number | null>(null);
   const finishRef = useRef<(success: boolean, message: string) => void>(() => {});
   const tRef = useRef(t);
@@ -246,6 +281,12 @@ export default function KeysPage({
         setStatus({
           kind: success ? "success" : "error",
           text: success ? t("keys.checkDone") : message,
+        });
+      } else if (kind === "dump") {
+        if (success) setDumpReady(true);
+        setStatus({
+          kind: success ? "success" : "error",
+          text: success ? t("keys.dumpDone") : message,
         });
       } else {
         setMatrix(parseKeyMatrix(logRef.current));
@@ -372,6 +413,8 @@ export default function KeysPage({
     return [...found];
   }, [log, matrix]);
 
+  const hints = useMemo(() => collectHints(log, 2), [log]);
+
   const totalSectors = matrix ? matrix.maxSector + 1 : 0;
   const allKeys = Boolean(
     matrix &&
@@ -431,9 +474,36 @@ export default function KeysPage({
   }, [allKeys, card, foundKeys.length, t]);
 
   const recommendedMode = recommendation.mode;
+  const dumpCommand = card ? dumpCommandFor(card) : null;
+
+  const saveCard = useCallback(async () => {
+    if (!card || savingCard) return;
+    setSavingCard(true);
+    try {
+      const newCard: Card = {
+        id: 0,
+        name: `${card.type ?? "Карта"}${card.uid ? ` · ${card.uid}` : ""}`,
+        uid: card.uid ?? "—",
+        kind: card.type ?? "MIFARE Classic",
+        notes: "",
+        dump_path: null,
+        created_at: "",
+        updated_at: "",
+      };
+      await call<Card>("save_card", { card: newCard });
+      setStatus({ kind: "success", text: t("keys.cardSaved") });
+    } catch (error) {
+      setStatus({ kind: "error", text: errorText(error) });
+    } finally {
+      setSavingCard(false);
+    }
+  }, [card, savingCard, t]);
 
   const start = useCallback(
-    async (kind: "scan" | "check" | "attack", rawCommand: string) => {
+    async (
+      kind: "scan" | "check" | "attack" | "dump",
+      rawCommand: string,
+    ) => {
       if (!session) {
         setStatus({ kind: "error", text: t("keys.needSession") });
         return;
@@ -480,13 +550,16 @@ export default function KeysPage({
             ? t("keys.scanning")
             : kind === "check"
               ? t("keys.checkStarted")
-              : t("keys.attackStarted"),
+              : kind === "dump"
+                ? t("keys.dumpStarted")
+                : t("keys.attackStarted"),
       });
       setActiveCommand(command);
       setLog([]);
       logRef.current = [];
       setMatrix(null);
       if (kind === "scan") setCard(null);
+      if (kind === "dump") setDumpReady(false);
       setElapsed(0);
       startedRef.current = Date.now();
       setStartedAt(Date.now());
@@ -632,32 +705,87 @@ export default function KeysPage({
           ) : session.status === "offline" ? (
             <p className="callout warning">{t("keys.offline")}</p>
           ) : card ? (
-            <div className="info-grid">
-              <div className="info-item">
-                <span>UID</span>
-                <strong>{card.uid ?? "—"}</strong>
+            <>
+              <div className="info-grid">
+                <div className="info-item">
+                  <span>UID</span>
+                  <strong>{card.uid ?? "—"}</strong>
+                </div>
+                <div className="info-item">
+                  <span>{t("keys.type")}</span>
+                  <strong>{card.type ?? "—"}</strong>
+                </div>
+                <div className="info-item">
+                  <span>ATQA</span>
+                  <strong>{card.atqa ?? "—"}</strong>
+                </div>
+                <div className="info-item">
+                  <span>SAK</span>
+                  <strong>{card.sak ?? "—"}</strong>
+                </div>
+                <div className="info-item">
+                  <span>PRNG</span>
+                  <strong>{card.prng ?? "—"}</strong>
+                </div>
+                <div className="info-item">
+                  <span>{t("keys.magic")}</span>
+                  <strong>{card.magic ?? "—"}</strong>
+                </div>
               </div>
-              <div className="info-item">
-                <span>{t("keys.type")}</span>
-                <strong>{card.type ?? "—"}</strong>
+              <div className="card-actions">
+                <button
+                  type="button"
+                  className="btn primary small"
+                  onClick={() => dumpCommand && void start("dump", dumpCommand)}
+                  disabled={running || !dumpCommand}
+                  title={
+                    dumpCommand
+                      ? t("keys.readDumpHint")
+                      : t("keys.dumpUnsupported")
+                  }
+                >
+                  {running && kindRef.current === "dump" ? (
+                    <RefreshCw className="spin" size={14} />
+                  ) : (
+                    <Download size={14} />
+                  )}
+                  {t("keys.readDump")}
+                </button>
+                {dumpReady ? (
+                  <button
+                    type="button"
+                    className="btn ghost small"
+                    onClick={() => onNavigate?.("library")}
+                  >
+                    <FolderOpen size={14} />
+                    {t("keys.openLibrary")}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="btn ghost small"
+                  onClick={() => onNavigate?.("write")}
+                  disabled={!dumpReady}
+                  title={
+                    dumpReady
+                      ? t("keys.safeWriteHint")
+                      : t("keys.readDumpFirst")
+                  }
+                >
+                  <Upload size={14} />
+                  {t("keys.safeWrite")}
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost small"
+                  onClick={() => void saveCard()}
+                  disabled={savingCard}
+                >
+                  <Save size={14} />
+                  {t("keys.saveCard")}
+                </button>
               </div>
-              <div className="info-item">
-                <span>ATQA</span>
-                <strong>{card.atqa ?? "—"}</strong>
-              </div>
-              <div className="info-item">
-                <span>SAK</span>
-                <strong>{card.sak ?? "—"}</strong>
-              </div>
-              <div className="info-item">
-                <span>PRNG</span>
-                <strong>{card.prng ?? "—"}</strong>
-              </div>
-              <div className="info-item">
-                <span>{t("keys.magic")}</span>
-                <strong>{card.magic ?? "—"}</strong>
-              </div>
-            </div>
+            </>
           ) : (
             <p className="muted">{t("keys.noCard")}</p>
           )}
@@ -698,7 +826,7 @@ export default function KeysPage({
           </div>
 
           <div className="keys-modes">
-            {MODES.map((item) => (
+            {visibleModes.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -809,7 +937,7 @@ export default function KeysPage({
             </label>
           ) : null}
 
-          {mode === "hardnested" ? (
+          {expert && mode === "hardnested" ? (
             <label className="toggle-row">
               <div>
                 <strong>{t("keys.slow")}</strong>
@@ -824,21 +952,23 @@ export default function KeysPage({
             </label>
           ) : null}
 
-          <label className="field">
-            <span>{t("keys.extra")}</span>
-            <input
-              value={extra}
-              disabled={running}
-              placeholder="--force"
-              onChange={(event) => setExtra(event.target.value)}
-            />
-          </label>
+          {expert ? (
+            <label className="field">
+              <span>{t("keys.extra")}</span>
+              <input
+                value={extra}
+                disabled={running}
+                placeholder="--force"
+                onChange={(event) => setExtra(event.target.value)}
+              />
+            </label>
+          ) : null}
 
           <code className="keys-preview">{preview}</code>
           {needsKnownKey && !knownKeyValid ? (
             <p className="callout warning">{t("keys.invalidKey")}</p>
           ) : null}
-          {activeCommand ? (
+          {expert && activeCommand ? (
             <p className="muted small-path">{activeCommand}</p>
           ) : null}
 
@@ -879,6 +1009,18 @@ export default function KeysPage({
             >
               {status.text}
             </p>
+          ) : null}
+          {status?.kind === "error" && hints.length > 0 ? (
+            <div className="console-hints keys-hints">
+              {hints.map((hint) => (
+                <div className={`console-hint tone-${hint.tone}`} key={hint.id}>
+                  <div className="console-hint-copy">
+                    <strong>{t(hint.titleKey)}</strong>
+                    <span>{t(hint.bodyKey)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : null}
         </section>
       </div>

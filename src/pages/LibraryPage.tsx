@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Database,
   FileText,
@@ -6,6 +6,7 @@ import {
   HardDrive,
   Plus,
   RefreshCw,
+  Search,
   Trash2,
 } from "lucide-react";
 
@@ -17,6 +18,8 @@ type Props = {
   appInfo: AppInfo | null;
   t: (key: string) => string;
   onOpenDataDir: () => void;
+  initialPath?: string | null;
+  onInitialOpened?: () => void;
 };
 
 function formatSize(size: number): string {
@@ -25,13 +28,29 @@ function formatSize(size: number): string {
   return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export default function LibraryPage({ appInfo, t, onOpenDataDir }: Props) {
+export default function LibraryPage({
+  appInfo,
+  t,
+  onOpenDataDir,
+  initialPath,
+  onInitialOpened,
+}: Props) {
   const [dumps, setDumps] = useState<DumpFile[]>([]);
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [viewer, setViewer] = useState<DumpContent | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const filteredDumps = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return dumps;
+    return dumps.filter(
+      (dump) =>
+        dump.name.toLowerCase().includes(needle) ||
+        dump.path.toLowerCase().includes(needle),
+    );
+  }, [dumps, query]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -62,6 +81,12 @@ export default function LibraryPage({ appInfo, t, onOpenDataDir }: Props) {
     },
     [],
   );
+
+  useEffect(() => {
+    if (!initialPath) return;
+    void openDump(initialPath);
+    onInitialOpened?.();
+  }, [initialPath, onInitialOpened, openDump]);
 
   const createDemo = useCallback(async () => {
     setCreating(true);
@@ -159,6 +184,14 @@ export default function LibraryPage({ appInfo, t, onOpenDataDir }: Props) {
             <p className="muted">{t("library.emptyHint")}</p>
           </div>
           <div className="actions">
+            <label className="search-field">
+              <Search size={14} />
+              <input
+                value={query}
+                placeholder={t("library.searchPlaceholder")}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
             <button
               type="button"
               className="btn primary small"
@@ -209,6 +242,8 @@ export default function LibraryPage({ appInfo, t, onOpenDataDir }: Props) {
               </button>
             </div>
           </div>
+        ) : filteredDumps.length === 0 ? (
+          <p className="muted">{t("library.noMatches")}</p>
         ) : (
           <div className="table-wrap">
             <table>
@@ -221,7 +256,7 @@ export default function LibraryPage({ appInfo, t, onOpenDataDir }: Props) {
                 </tr>
               </thead>
               <tbody>
-                {dumps.map((dump) => (
+                {filteredDumps.map((dump) => (
                   <tr key={dump.path}>
                     <td>
                       <div className="file-cell">

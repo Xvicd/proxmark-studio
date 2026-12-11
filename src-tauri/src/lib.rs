@@ -88,6 +88,7 @@ pub fn run() {
             commands::audit_dump_acl,
             commands::pick_data_file,
             commands::pick_data_save_file,
+        commands::save_report,
             commands::t5577_dump,
             commands::trace_save,
             commands::data_save,

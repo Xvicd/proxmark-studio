@@ -10,6 +10,7 @@ export type AppSettings = {
   incognito: boolean;
   wait_for_port: boolean;
   auto_refresh_catalog: boolean;
+  expert_mode: boolean;
 };
 
 export type PortInfo = {

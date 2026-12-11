@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Info, RefreshCw } from "lucide-react";
+import { GraduationCap, Info, RefreshCw, Search } from "lucide-react";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 
 import {
   call,
@@ -25,6 +26,7 @@ import type {
 } from "./types";
 import Sidebar from "./components/Sidebar";
 import Toast from "./components/Toast";
+import CommandPalette from "./components/CommandPalette";
 import DevicePage from "./pages/DevicePage";
 import ConsolePage from "./pages/ConsolePage";
 import CardsPage from "./pages/CardsPage";
@@ -65,6 +67,8 @@ export default function App() {
   const [lines, setLines] = useState<ConsoleLine[]>([]);
   const [jobs, setJobs] = useState<Record<number, Job>>({});
   const [page, setPage] = useState<Page>("device");
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [pendingDump, setPendingDump] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<CatalogResult | null>(null);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   const [ports, setPorts] = useState<PortInfo[]>([]);
@@ -114,6 +118,54 @@ export default function App() {
     document.documentElement.dataset.theme = settings.theme;
     document.documentElement.lang = settings.language;
   }, [settings.theme, settings.language]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const paletteShortcut =
+        (event.ctrlKey || event.metaKey) &&
+        ((event.code === "KeyK" && !event.shiftKey) ||
+          (event.code === "KeyP" && event.shiftKey));
+      if (!paletteShortcut) {
+        return;
+      }
+      event.preventDefault();
+      if (!showDisclaimer) {
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showDisclaimer]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let unlisten: (() => void) | undefined;
+    getCurrentWebview()
+      .onDragDropEvent((event) => {
+        if (event.payload.type !== "drop" || event.payload.paths.length === 0) {
+          return;
+        }
+        const path = event.payload.paths[0];
+        setPendingDump(path);
+        setPage("library");
+        showToast(
+          "info",
+          t("drop.opened").replace(
+            "{name}",
+            path.split(/[\\/]/).pop() ?? path,
+          ),
+        );
+      })
+      .then((cleanup) => {
+        unlisten = cleanup;
+      })
+      .catch(() => {
+        // Drag and drop is optional; ignore permission/runtime errors.
+      });
+    return () => {
+      unlisten?.();
+    };
+  }, [showToast, t]);
 
   const appendLine = useCallback((stream: string, text: string) => {
     setLines((previous) => {
@@ -501,6 +553,15 @@ export default function App() {
 
   const pageMeta = pageKeys[page];
 
+  useEffect(() => {
+    if (
+      !settings.expert_mode &&
+      (page === "commands" || page === "operations")
+    ) {
+      setPage("device");
+    }
+  }, [page, settings.expert_mode]);
+
   return (
     <div className="app-shell">
       <Sidebar
@@ -509,6 +570,7 @@ export default function App() {
         session={session}
         appInfo={appInfo}
         t={t}
+        expert={settings.expert_mode}
       />
 
       <main className="main">
@@ -518,6 +580,30 @@ export default function App() {
             <p>{t(pageMeta.subtitle)}</p>
           </div>
           <div className="topbar-actions">
+            <button
+              type="button"
+              className="btn ghost icon-only"
+              title={t("palette.open")}
+              onClick={() => setPaletteOpen(true)}
+            >
+              <Search size={15} />
+            </button>
+            <button
+              type="button"
+              className="btn ghost mode-toggle"
+              title={t("mode.switchHint")}
+              onClick={() =>
+                void saveSettings({
+                  ...settings,
+                  expert_mode: !settings.expert_mode,
+                })
+              }
+            >
+              <GraduationCap size={15} />
+              <span className="mode-toggle-label">
+                {settings.expert_mode ? t("mode.expert") : t("mode.beginner")}
+              </span>
+            </button>
             <span
               className={`status-pill ${
                 session
@@ -601,6 +687,7 @@ export default function App() {
               onStop={() => void stopSession()}
               onClear={() => setLines([])}
               onConnect={() => setPage("device")}
+              onNavigate={setPage}
               interactiveJobId={interactiveJobId}
             />
           )}
@@ -619,6 +706,8 @@ export default function App() {
               appInfo={appInfo}
               t={t}
               onOpenDataDir={() => void openDataDir()}
+              initialPath={pendingDump}
+              onInitialOpened={() => setPendingDump(null)}
             />
           )}
           {page === "cards" && <CardsPage t={t} />}
@@ -628,11 +717,18 @@ export default function App() {
               onOpenDataDir={() => void openDataDir()}
               session={session}
               onConnect={() => setPage("device")}
+              onNavigate={setPage}
+              expert={settings.expert_mode}
             />
           )}
           {page === "recipes" && <RecipesPage t={t} />}
           {page === "write" && (
-            <WritePage t={t} session={session} jobs={jobs} />
+            <WritePage
+              t={t}
+              session={session}
+              jobs={jobs}
+              expert={settings.expert_mode}
+            />
           )}
           {page === "tools" && (
             <ToolsPage
@@ -670,6 +766,20 @@ export default function App() {
           )}
         </div>
       </main>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={setPage}
+        onRun={runFromCatalog}
+        onOpenDump={(path) => {
+          setPendingDump(path);
+          setPage("library");
+        }}
+        catalog={catalog}
+        t={t}
+        expert={settings.expert_mode}
+      />
 
       {showDisclaimer && (
         <div className="modal-backdrop">

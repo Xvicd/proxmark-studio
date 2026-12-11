@@ -8,6 +8,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Search,
   Trash2,
   X,
 } from "lucide-react";
@@ -106,6 +107,17 @@ export default function CardsPage({ t }: Props) {
   const [tab, setTab] = useState<Tab>("compare");
   const [dumps, setDumps] = useState<DumpFile[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
+  const [query, setQuery] = useState("");
+  const filteredCards = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return cards;
+    return cards.filter(
+      (card) =>
+        card.name.toLowerCase().includes(needle) ||
+        card.uid.toLowerCase().includes(needle) ||
+        card.kind.toLowerCase().includes(needle),
+    );
+  }, [cards, query]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -538,6 +550,14 @@ export default function CardsPage({ t }: Props) {
               <p className="muted">{t("cards.listHint")}</p>
             </div>
             <div className="actions">
+              <label className="search-field">
+                <Search size={14} />
+                <input
+                  value={query}
+                  placeholder={t("cards.searchPlaceholder")}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </label>
               <button
                 type="button"
                 className="btn ghost small"
@@ -561,8 +581,10 @@ export default function CardsPage({ t }: Props) {
                   <CreditCard size={28} />
                   <p>{t("cards.noCards")}</p>
                 </div>
+              ) : filteredCards.length === 0 ? (
+                <p className="muted">{t("cards.noMatches")}</p>
               ) : (
-                cards.map((card) => (
+                filteredCards.map((card) => (
                   <button
                     key={card.id}
                     type="button"

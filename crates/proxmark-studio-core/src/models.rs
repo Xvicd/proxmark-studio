@@ -14,6 +14,7 @@ pub struct AppSettings {
     pub incognito: bool,
     pub wait_for_port: bool,
     pub auto_refresh_catalog: bool,
+    pub expert_mode: bool,
 }
 
 impl Default for AppSettings {
@@ -30,6 +31,7 @@ impl Default for AppSettings {
             incognito: true,
             wait_for_port: false,
             auto_refresh_catalog: true,
+            expert_mode: false,
         }
     }
 }

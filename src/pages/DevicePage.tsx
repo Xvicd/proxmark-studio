@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Activity,
   Cpu,
@@ -26,6 +26,7 @@ import type {
 } from "../types";
 import { parseDeviceInfo } from "../lib/deviceInfo";
 import { parseDiagnostics } from "../lib/diagnostics";
+import Onboarding, { type OnboardingStep } from "../components/Onboarding";
 
 type Props = {
   settings: AppSettings;
@@ -88,6 +89,49 @@ export default function DevicePage({
     onSettingsChange({ ...settings, ...patch });
 
   const clientMissing = !appInfo?.client_found;
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    try {
+      return window.localStorage.getItem("proxmarkstudio.onboarding") !== "1";
+    } catch {
+      return true;
+    }
+  });
+
+  const dismissOnboarding = () => {
+    try {
+      window.localStorage.setItem("proxmarkstudio.onboarding", "1");
+    } catch {
+      // localStorage may be unavailable; dismiss for this session.
+    }
+    setShowOnboarding(false);
+  };
+
+  const onboardingSteps: OnboardingStep[] = [
+    {
+      id: "client",
+      labelKey: "onboarding.step.client",
+      hintKey: "onboarding.step.clientHint",
+      done: Boolean(appInfo?.client_found),
+      actionLabelKey: "onboarding.action.setup",
+      onAction: onPickClient,
+    },
+    {
+      id: "connect",
+      labelKey: "onboarding.step.connect",
+      hintKey: "onboarding.step.connectHint",
+      done: Boolean(session),
+      actionLabelKey: "onboarding.action.connect",
+      onAction: onConnect,
+    },
+    {
+      id: "check",
+      labelKey: "onboarding.step.check",
+      hintKey: "onboarding.step.checkHint",
+      done: lines.some((line) => /firmware|hardware version/i.test(line.text)),
+      actionLabelKey: "onboarding.action.check",
+      onAction: () => onRun("hw version"),
+    },
+  ];
 
   return (
     <div className="page device-page">
@@ -122,6 +166,14 @@ export default function DevicePage({
           <span className="orb-ring" />
         </div>
       </section>
+
+      {!settings.expert_mode && showOnboarding && (
+        <Onboarding
+          steps={onboardingSteps}
+          t={t}
+          onDismiss={dismissOnboarding}
+        />
+      )}
 
       <div className="grid two">
         <section className="card">

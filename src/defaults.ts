@@ -12,4 +12,5 @@ export const defaultSettings: AppSettings = {
   incognito: true,
   wait_for_port: false,
   auto_refresh_catalog: true,
+  expert_mode: false,
 };

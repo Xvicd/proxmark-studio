@@ -89,6 +89,27 @@ export default function SettingsPage({
                 </button>
               </div>
             </label>
+
+            <label className="field">
+              <span>{t("settings.uiMode")}</span>
+              <div className="theme-switch">
+                <button
+                  type="button"
+                  className={!form.expert_mode ? "active" : ""}
+                  onClick={() => update({ expert_mode: false })}
+                >
+                  {t("settings.beginner")}
+                </button>
+                <button
+                  type="button"
+                  className={form.expert_mode ? "active" : ""}
+                  onClick={() => update({ expert_mode: true })}
+                >
+                  {t("settings.expert")}
+                </button>
+              </div>
+              <small>{t("settings.uiModeHint")}</small>
+            </label>
           </div>
         </section>
 

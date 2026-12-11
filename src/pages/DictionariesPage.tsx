@@ -21,6 +21,7 @@ import KeysPage from "./KeysPage";
 import type {
   DictionaryContent,
   DictionaryInfo,
+  Page,
   RemoteDictionary,
   SessionState,
 } from "../types";
@@ -30,6 +31,8 @@ type Props = {
   onOpenDataDir: () => void;
   session: SessionState | null;
   onConnect: () => void;
+  onNavigate?: (page: Page) => void;
+  expert?: boolean;
 };
 
 type GitHubItem = {
@@ -93,6 +96,8 @@ export default function DictionariesPage({
   onOpenDataDir,
   session,
   onConnect,
+  onNavigate,
+  expert = false,
 }: Props) {
   const [tab, setTab] = useState<"dictionaries" | "recovery">("dictionaries");
   useEffect(() => {
@@ -349,7 +354,9 @@ export default function DictionariesPage({
           t={t}
           session={session}
           onConnect={onConnect}
+          onNavigate={onNavigate}
           embedded
+          expert={expert}
         />
       ) : (
         <>

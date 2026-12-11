@@ -15,7 +15,8 @@ import {
   WifiOff,
 } from "lucide-react";
 
-import type { ConsoleLine, Job, SessionState } from "../types";
+import type { ConsoleLine, Job, Page, SessionState } from "../types";
+import { collectHints } from "../lib/hints";
 
 type Props = {
   lines: ConsoleLine[];
@@ -30,6 +31,7 @@ type Props = {
   onStop: () => void;
   onClear: () => void;
   onConnect: () => void;
+  onNavigate?: (page: Page) => void;
   interactiveJobId: number | null;
 };
 
@@ -68,6 +70,7 @@ export default function ConsolePage({
   onStop,
   onClear,
   onConnect,
+  onNavigate,
   interactiveJobId,
 }: Props) {
   const [interactive, setInteractive] = useState(false);
@@ -85,6 +88,17 @@ export default function ConsolePage({
     [jobs],
   );
   const running = jobList.find((job) => job.status === "running");
+  const hints = useMemo(() => {
+    let start = -1;
+    for (let index = lines.length - 1; index >= 0; index -= 1) {
+      if (lines[index].stream === "command") {
+        start = index;
+        break;
+      }
+    }
+    const recent = start >= 0 ? lines.slice(start) : lines.slice(-80);
+    return collectHints(recent.map((line) => line.text), 3);
+  }, [lines]);
 
   useEffect(() => {
     if (!autoScroll) return;
@@ -203,6 +217,28 @@ export default function ConsolePage({
             )}
           </div>
         </div>
+
+        {hints.length > 0 && (
+          <div className="console-hints">
+            {hints.map((hint) => (
+              <div className={`console-hint tone-${hint.tone}`} key={hint.id}>
+                <div className="console-hint-copy">
+                  <strong>{t(hint.titleKey)}</strong>
+                  <span>{t(hint.bodyKey)}</span>
+                </div>
+                {hint.page && onNavigate ? (
+                  <button
+                    type="button"
+                    className="btn ghost small"
+                    onClick={() => onNavigate(hint.page as Page)}
+                  >
+                    {t("common.open")}
+                  </button>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="console-output">
           {lines.length === 0 ? (
