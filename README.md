@@ -1,6 +1,6 @@
 # Proxmark Studio
 
-[![CI](https://github.com/Gindullin/proxmark-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Gindullin/proxmark-studio/actions/workflows/ci.yml)
+[![CI](https://github.com/xvicd/proxmark-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/xvicd/proxmark-studio/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-lightgrey.svg)](#требования)
 [![Version](https://img.shields.io/badge/version-0.3.0-green.svg)](CHANGELOG.md)

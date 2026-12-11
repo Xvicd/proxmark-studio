@@ -5,7 +5,7 @@
 Метаданные сейчас используют:
 
 ```text
-https://github.com/Gindullin/proxmark-studio
+https://github.com/xvicd/proxmark-studio
 ```
 
 Если ваш GitHub-логин или имя репозитория другие, замените URL в:
