@@ -148,9 +148,13 @@ function parseCard(lines: string[]): CardInfo {
 function parseFoundKeys(lines: string[]): string[] {
   const found = new Set<string>();
   for (const line of lines) {
-    if (!/key|found|recovered|valid/i.test(line)) continue;
+    if (/^\s*\[usb\|script\]/i.test(line)) continue;
+    if (/not set|known target key|file action|tests:|nonce/i.test(line)) continue;
+    if (!/found|recovered|valid key|key found|found key/i.test(line)) continue;
     for (const match of line.matchAll(/\b([0-9A-Fa-f]{12})\b/g)) {
-      found.add(match[1].toUpperCase());
+      const key = match[1].toUpperCase();
+      if (key === "000000000000") continue;
+      found.add(key);
     }
   }
   return [...found];
