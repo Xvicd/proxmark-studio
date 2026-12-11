@@ -68,11 +68,13 @@
 ## Проверки
 
 - `npm run check` — успешно.
-- `cargo test -p proxmark-studio-ops` — 8 тестов (ACL, safety, словари) успешно.
+- `cargo test -p proxmark-studio-ops` — 11 тестов (ACL, safety, key recovery, словари) успешно.
+- `cargo test -p proxmark-studio` — 4 теста (security + ACL через Tauri-команду) успешно.
 - MCP-сервер на реальном COM8: `hw version` и `hf search` через stdio, карта UID `D4 7D 08 3F`, PRNG weak.
 - MCP подключён в OpenCode (20 инструментов); проверены `device_status`, `dump_list`, `acl_audit`, `hf_search` и запрет записи без `confirm`.
 - MCP `key_recover` nested на реальной карте: ключ `FC28B9163C37` найден за 2.35 с; `safe_write_mifare` без `confirm` отклонён.
-- `npm run tauri:build` 0.4.1 — успешно; NSIS и MSI собраны, SHA256 совпадает с релизом.
+- `npm run tauri:build` 0.4.2 — успешно; GUI Safe Write/key recovery/ACL переведены на ops, установщики собраны.
+- GUI 0.4.2 установлен локально; версия и БД на месте.
 - GitHub Release `v0.4.1` — ассеты проверены по размеру и SHA256.
 - Rust-тесты: 34 unit + 1 integration через mock — успешно.
 - `npm audit --omit=dev` — 0 уязвимостей; `cargo audit` — 0 уязвимостей, предупреждение `chrono` (transitive Tauri) подавлено в `.cargo/audit.toml`.

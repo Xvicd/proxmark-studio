@@ -1852,4 +1852,21 @@ mod security_tests {
         assert!(validate_public_url("http://example.com/", true).is_err());
         assert!(validate_public_url("https://example.com/", true).is_ok());
     }
+
+    #[test]
+    fn audits_mifare_acl_from_base64() {
+        let mut data = vec![0u8; 1024];
+        for sector in 0..16 {
+            let offset = sector * 64 + 48;
+            data[offset..offset + 6].fill(0xFF);
+            data[offset + 6..offset + 10].copy_from_slice(&[0xFF, 0x07, 0x80, 0x69]);
+            data[offset + 10..offset + 16].fill(0xFF);
+        }
+        let encoded = base64::engine::general_purpose::STANDARD.encode(data);
+        let acl = audit_dump_acl(encoded).unwrap();
+        assert_eq!(acl.sectors.len(), 16);
+        assert_eq!(acl.counts.bad, 0);
+        assert_eq!(acl.counts.warn, 48);
+        assert_eq!(acl.counts.info, 16);
+    }
 }
