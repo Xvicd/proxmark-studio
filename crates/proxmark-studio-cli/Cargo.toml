@@ -1,0 +1,18 @@
+[package]
+name = "proxmark-studio-cli"
+version.workspace = true
+edition.workspace = true
+description = "Command-line access to Proxmark Studio operations"
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "proxmark-studio-cli"
+path = "src/main.rs"
+
+[dependencies]
+proxmark-studio-ops = { path = "../proxmark-studio-ops" }
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

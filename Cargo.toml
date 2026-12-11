@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/proxmark-studio-core", "crates/proxmark-studio-mock", "src-tauri"]
+members = ["crates/proxmark-studio-core", "crates/proxmark-studio-mock", "crates/proxmark-studio-ops", "crates/proxmark-studio-mcp", "crates/proxmark-studio-cli", "src-tauri"]
 
 [workspace.package]
 version = "0.4.2"

@@ -11,6 +11,8 @@
 | [COMPATIBILITY.md](COMPATIBILITY.md) | Проверенное железо, версии и ограничения |
 | [SECURITY.md](../SECURITY.md) | Политика безопасности и модель угроз |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Как устроены Tauri, `proxmark-studio-core` и адаптер клиента |
+| [MCP.md](MCP.md) | Локальный MCP-сервер для OpenCode и агентов |
+| [CLI.md](CLI.md) | Headless CLI: команды, дампы, ACL, словари |
 | [STATUS.md](STATUS.md) | Текущее состояние, тесты и что ещё не проверено |
 | [COMMAND-COVERAGE.md](COMMAND-COVERAGE.md) | Покрытие команд Iceman |
 | [TOOLS.md](TOOLS.md) | T5577/LF, Trace Viewer, график сигналов |

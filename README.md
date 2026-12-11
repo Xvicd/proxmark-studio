@@ -34,6 +34,12 @@
 - **Прошивка** — мастер bootrom/firmware с проверкой файлов и логом.
 - **RU/EN**, тёмная/светлая темы, прокручиваемый сайдбар.
 
+## Автоматизация
+
+- **`proxmark-studio-cli`** — headless-команды, дампы, ACL и словари с `--json`.
+- **`proxmark-studio-mcp`** — локальный MCP-сервер по stdio для OpenCode и агентов: `pm3_run`, `hf_search`, `dump_*`, `acl_audit`, словари. Записи требуют `confirm: true`.
+- Подробнее: [docs/MCP.md](docs/MCP.md) и [docs/CLI.md](docs/CLI.md).
+
 ## Требования
 
 - Windows 10 (1903+) / Windows 11, x64.

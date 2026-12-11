@@ -26,6 +26,12 @@ A Windows desktop studio for **Proxmark3 Easy / RDV4**. It does not reimplement 
 - Built-in and user recipes, dictionaries, firmware flashing wizard.
 - RU/EN UI, dark/light themes.
 
+## Automation
+
+- **`proxmark-studio-cli`** — headless commands, dumps, ACL and dictionaries with `--json`.
+- **`proxmark-studio-mcp`** — local stdio MCP server for OpenCode and agents: `pm3_run`, `hf_search`, `dump_*`, `acl_audit`, dictionaries. Writes require `confirm: true`.
+- See [docs/MCP.md](docs/MCP.md) and [docs/CLI.md](docs/CLI.md).
+
 ## Requirements
 
 - Windows 10 (1903+) / Windows 11, x64.

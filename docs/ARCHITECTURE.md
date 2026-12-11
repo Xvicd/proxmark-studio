@@ -11,6 +11,11 @@ React UI
 src-tauri (state, commands, event bridge)
   │
   ▼
+proxmark-studio-ops (shared operations: session, dumps, ACL, dictionaries)
+  ├─ proxmark-studio-cli
+  └─ proxmark-studio-mcp (stdio)
+  │
+  ▼
 proxmark-studio-core
   ├─ adapter   — процесс клиента, пайпы, sentinel, таймауты
   ├─ catalog   — разбор `-t` / `--fulltext`
@@ -22,6 +27,8 @@ proxmark-studio-core
   ▼
 proxmark3.exe (Iceman)  ──USB CDC──  Proxmark3
 ```
+
+`proxmark-studio-ops` — общий слой для CLI и MCP. CLI и MCP используют те же настройки, SQLite и дампы, что и приложение. GUI пока использует свои Tauri-команды; перевод GUI на `proxmark-studio-ops` — следующий шаг. MCP работает по stdio, без сетевого порта; записи требуют `confirm: true`.
 
 ## Протокол обмена
 

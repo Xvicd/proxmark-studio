@@ -1,0 +1,18 @@
+[package]
+name = "proxmark-studio-mcp"
+version.workspace = true
+edition.workspace = true
+description = "Local stdio MCP server for Proxmark Studio"
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "proxmark-studio-mcp"
+path = "src/main.rs"
+
+[dependencies]
+proxmark-studio-ops = { path = "../proxmark-studio-ops" }
+proxmark-studio-core = { path = "../proxmark-studio-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
