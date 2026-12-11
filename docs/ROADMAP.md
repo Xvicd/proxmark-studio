@@ -14,6 +14,7 @@
 - Держать `cargo clippy -D warnings`, `cargo fmt`, `npm audit` и RustSec audit зелёными.
 - Добавить fuzz-тесты для парсеров каталога, дампов и NDEF.
 - Проверить поведение при повреждённой SQLite/настройках.
+- Убрать `lock().unwrap()` в adapter/recipes: обрабатывать poisoned mutex без паники.
 - Добавить graceful shutdown клиента при закрытии окна.
 - Подписать установщики и публиковать SHA256.
 
