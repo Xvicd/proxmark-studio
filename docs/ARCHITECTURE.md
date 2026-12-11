@@ -28,7 +28,7 @@ proxmark-studio-core
 proxmark3.exe (Iceman)  ──USB CDC──  Proxmark3
 ```
 
-`proxmark-studio-ops` — общий слой для CLI и MCP. CLI и MCP используют те же настройки, SQLite и дампы, что и приложение. GUI пока использует свои Tauri-команды; перевод GUI на `proxmark-studio-ops` — следующий шаг. MCP работает по stdio, без сетевого порта; записи требуют `confirm: true`.
+`proxmark-studio-ops` — общий слой для GUI, CLI и MCP. Они используют те же настройки, SQLite, дампы, Safe Write и восстановление ключей. MCP работает по stdio, без сетевого порта; записи требуют `confirm: true`.
 
 ## Протокол обмена
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Box,
   Cpu,
@@ -10,8 +10,8 @@ import {
   X,
 } from "lucide-react";
 
-import { call } from "../api";
-import { auditMifareDump } from "../lib/acl";
+import { call, isTauri } from "../api";
+import { auditMifareDump, type DumpAcl } from "../lib/acl";
 import {
   asciiOf,
   bytesToHex,
@@ -45,7 +45,29 @@ export default function DumpViewer({
   const rows = useMemo(() => chunkRows(bytes, 16), [bytes]);
   const blocks = useMemo(() => parseMifareBlocks(bytes), [bytes]);
   const info = useMemo(() => parseMifareInfo(bytes), [bytes]);
-  const acl = useMemo(() => auditMifareDump(bytes), [bytes]);
+  const fallbackAcl = useMemo(() => auditMifareDump(bytes), [bytes]);
+  const [remoteAcl, setRemoteAcl] = useState<DumpAcl | null>(null);
+  const acl = remoteAcl ?? fallbackAcl;
+
+  useEffect(() => {
+    if (!isTauri()) {
+      setRemoteAcl(null);
+      return;
+    }
+    setRemoteAcl(null);
+    let cancelled = false;
+    call<DumpAcl>("audit_dump_acl", { dataB64: dump.data_b64 })
+      .then((next) => {
+        if (!cancelled) setRemoteAcl(next);
+      })
+      .catch(() => {
+        if (!cancelled) setRemoteAcl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dump.data_b64]);
+
   const canExportCu = bytes.length >= 16 && bytes.length % 16 === 0;
 
   const exportForCu = async () => {

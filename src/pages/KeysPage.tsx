@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 
-import { call, onPm3Event } from "../api";
+import { call, isTauri, onPm3Event } from "../api";
 import { parseKeyMatrix, type KeyMatrix } from "../lib/keyMatrix";
 import type { DictionaryInfo, SessionState } from "../types";
 
@@ -445,12 +445,23 @@ export default function KeysPage({
       }
 
       let command = rawCommand;
-      if (kind === "attack" && mode === "dictionary" && dictionaryPath) {
+      if (kind === "attack" && isTauri()) {
         try {
-          const short = await call<string>("short_path", {
-            path: dictionaryPath,
+          command = await call<string>("build_key_recovery_command", {
+            request: {
+              mode,
+              size,
+              dictionary: dictionaryPath || null,
+              block: inputBlock,
+              key_type: inputKeyType,
+              known_key: knownKey,
+              target_block: targetBlock,
+              target_key_type: targetKeyType,
+              slow,
+              dump_keys: dumpKeys,
+              extra: extra.trim() || null,
+            },
           });
-          command = command.replace(dictionaryPath, short);
         } catch (error) {
           setStatus({ kind: "error", text: errorText(error) });
           return;
@@ -490,7 +501,22 @@ export default function KeysPage({
         setStatus({ kind: "error", text: errorText(error) });
       }
     },
-    [dictionaryPath, mode, running, session, t],
+    [
+      dictionaryPath,
+      dumpKeys,
+      extra,
+      inputBlock,
+      inputKeyType,
+      knownKey,
+      mode,
+      running,
+      session,
+      size,
+      slow,
+      t,
+      targetBlock,
+      targetKeyType,
+    ],
   );
 
   const stop = useCallback(async () => {

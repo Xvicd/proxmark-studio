@@ -8,11 +8,15 @@
 ### Добавлено
 
 - Рекомендация режима восстановления ключей по данным карты (PRNG, magic, найденные ключи) и быстрая проверка default-ключей.
-- `proxmark-studio-ops` — общие операции для CLI и MCP.
+- `proxmark-studio-ops` — общие операции для GUI, CLI и MCP.
 - `proxmark-studio-cli` — headless-команды, дампы, ACL и словари с `--json`.
 - `proxmark-studio-mcp` — локальный MCP-сервер по stdio: `pm3_run`, `hf_search`, `dump_*`, `acl_audit`, словари; записи требуют `confirm: true`.
 - MCP/CLI: Safe Write MIFARE/NDEF и `key_recover` (dictionary/autopwn/darkside/nested/hardnested/staticnested).
 - Документация `docs/MCP.md` и `docs/CLI.md`.
+
+### Изменено
+
+- GUI Safe Write, восстановление ключей и ACL-аудит переведены на `proxmark-studio-ops`.
 
 ### Исправлено
 

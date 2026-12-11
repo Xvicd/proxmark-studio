@@ -84,6 +84,8 @@ pub fn run() {
             commands::safe_write_ndef_file,
             commands::safe_write_ndef_record,
             commands::safe_write_mifare,
+            commands::build_key_recovery_command,
+            commands::audit_dump_acl,
             commands::pick_data_file,
             commands::pick_data_save_file,
             commands::t5577_dump,
