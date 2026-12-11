@@ -15,7 +15,8 @@ import {
 
 import { buildCommand, parseCommandHelp } from "../lib/commandOptions";
 import { isDangerousCommand } from "../lib/safety";
-import type { CatalogResult, CommandNode } from "../types";
+import { call } from "../api";
+import type { CatalogResult, CommandNode, DictionaryInfo } from "../types";
 
 type Props = {
   catalog: CatalogResult | null;
@@ -40,6 +41,9 @@ export default function CommandsPage({
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [values, setValues] = useState<Record<string, string | boolean>>({});
   const [extra, setExtra] = useState("");
+  const [dictionaries, setDictionaries] = useState<DictionaryInfo[]>([]);
+  const [dictionaryChoice, setDictionaryChoice] = useState("");
+  const [dictionaryError, setDictionaryError] = useState<string | null>(null);
 
   const leaves = useMemo(
     () => (catalog?.commands ?? []).filter((node) => !node.is_group),
@@ -77,6 +81,21 @@ export default function CommandsPage({
     () => parseCommandHelp(selected?.help),
     [selected?.help],
   );
+  const needsDictionary = Boolean(
+    selected && /^hf (mf|mfu) (chk|fchk)\b/i.test(selected.path),
+  );
+  const dictionaryOption = useMemo(
+    () =>
+      parsed.options.find(
+        (option) =>
+          option.takesValue &&
+          (option.kind === "file" ||
+            /dict|dictionary|key.*file|file.*key/i.test(
+              `${option.description} ${option.valueHint ?? ""}`,
+            )),
+      ) ?? null,
+    [parsed.options],
+  );
   const builtCommand = useMemo(
     () =>
       selected
@@ -89,8 +108,48 @@ export default function CommandsPage({
     : false;
 
   useEffect(() => {
+    if (!needsDictionary) return;
+    let cancelled = false;
+    call<DictionaryInfo[]>("list_dictionaries")
+      .then((items) => {
+        if (!cancelled) setDictionaries(items);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setDictionaryError(
+            error instanceof Error ? error.message : String(error),
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsDictionary]);
+
+  const chooseDictionary = async (path: string) => {
+    if (!dictionaryOption) return;
+    setDictionaryChoice(path);
+    setDictionaryError(null);
+    if (!path) {
+      setValue(dictionaryOption.id, "");
+      return;
+    }
+    try {
+      const short = await call<string>("short_path", { path });
+      setValue(dictionaryOption.id, short);
+    } catch (error) {
+      setDictionaryError(
+        error instanceof Error ? error.message : String(error),
+      );
+      setValue(dictionaryOption.id, path);
+    }
+  };
+
+  useEffect(() => {
     setValues({});
     setExtra("");
+    setDictionaryChoice("");
+    setDictionaryError(null);
   }, [selectedPath]);
 
   const setValue = (id: string, value: string | boolean) =>
@@ -272,6 +331,29 @@ export default function CommandsPage({
                     <h4>{t("commands.parameters")}</h4>
                     {parsed.usage && <code>{parsed.usage}</code>}
                   </div>
+
+                  {needsDictionary && dictionaryOption ? (
+                    <label className="field">
+                      <span>{t("commands.dictionary")}</span>
+                      <select
+                        value={dictionaryChoice}
+                        onChange={(event) =>
+                          void chooseDictionary(event.target.value)
+                        }
+                      >
+                        <option value="">{t("commands.noDictionary")}</option>
+                        {dictionaries.map((item) => (
+                          <option key={item.id} value={item.path}>
+                            {item.name} · {item.key_count}
+                          </option>
+                        ))}
+                      </select>
+                      <small>{t("commands.dictionaryHint")}</small>
+                      {dictionaryError ? (
+                        <small className="muted">{dictionaryError}</small>
+                      ) : null}
+                    </label>
+                  ) : null}
 
                   {parsed.options.length === 0 ? (
                     <p className="hint">{t("commands.noOptions")}</p>

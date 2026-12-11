@@ -4,7 +4,46 @@ mod state;
 use state::AppState;
 use tauri::Manager;
 
+#[cfg(windows)]
+mod single_instance {
+    use std::sync::OnceLock;
+    use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
+    use windows_sys::Win32::System::Threading::CreateMutexW;
+
+    static HANDLE: OnceLock<usize> = OnceLock::new();
+
+    pub fn acquire() -> bool {
+        let name: Vec<u16> = "Local\\ProxmarkStudio\0".encode_utf16().collect();
+        let handle = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
+        if handle as usize == 0 {
+            // If the mutex cannot be created, do not block startup.
+            return true;
+        }
+        let already_exists = unsafe { GetLastError() } == ERROR_ALREADY_EXISTS;
+        let _ = HANDLE.set(handle as usize);
+        !already_exists
+    }
+}
+
+#[cfg(not(windows))]
+mod single_instance {
+    pub fn acquire() -> bool {
+        true
+    }
+}
+
 pub fn run() {
+    if !single_instance::acquire() {
+        rfd::MessageDialog::new()
+            .set_title("Proxmark Studio")
+            .set_description(
+                "Proxmark Studio уже запущен. Закройте другое окно приложения и попробуйте снова.",
+            )
+            .set_level(rfd::MessageLevel::Info)
+            .show();
+        return;
+    }
+
     let app = tauri::Builder::default()
         .setup(|app| {
             commands::cleanup_temp_ndef();

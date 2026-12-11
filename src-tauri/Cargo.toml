@@ -22,3 +22,6 @@ proxmark-studio-core = { path = "../crates/proxmark-studio-core" }
 rfd = { version = "0.18", default-features = false }
 base64 = "0.22"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }

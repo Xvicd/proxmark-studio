@@ -3,6 +3,16 @@
 Все заметные изменения проекта. Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
 версии — [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [Unreleased]
+
+### Добавлено
+
+- Страница **«Ключи»**: словарь, `autopwn`, `darkside`, `nested`, `hardnested`, `staticnested` с логом, таймером и сохранением найденных ключей в словарь.
+- **ACL-аудит** дампа MIFARE: проверка access bits, transport config, читаемого Key B, default-ключей и read-only секторов.
+- Автоподстановка словаря в форму `hf mf chk` / `hf mfu chk` на странице «Команды».
+- Single-instance guard: второе окно приложения не открывается.
+- Проверен на железе CLI-сценарий новых проверок Safe Write: размер backup и UID метки (magic-карты, random-ключи, клонирование).
+
 ## [0.3.0] — 2026-12-11
 
 ### Добавлено

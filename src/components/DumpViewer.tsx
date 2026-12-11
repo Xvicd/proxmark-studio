@@ -5,11 +5,13 @@ import {
   FileText,
   KeyRound,
   RefreshCw,
+  ShieldAlert,
   Upload,
   X,
 } from "lucide-react";
 
 import { call } from "../api";
+import { auditMifareDump } from "../lib/acl";
 import {
   asciiOf,
   bytesToHex,
@@ -26,7 +28,7 @@ type Props = {
   onClose: () => void;
 };
 
-type Tab = "hex" | "blocks" | "details";
+type Tab = "hex" | "blocks" | "details" | "acl";
 
 export default function DumpViewer({ dump, t, onClose }: Props) {
   const [tab, setTab] = useState<Tab>("hex");
@@ -37,6 +39,7 @@ export default function DumpViewer({ dump, t, onClose }: Props) {
   const rows = useMemo(() => chunkRows(bytes, 16), [bytes]);
   const blocks = useMemo(() => parseMifareBlocks(bytes), [bytes]);
   const info = useMemo(() => parseMifareInfo(bytes), [bytes]);
+  const acl = useMemo(() => auditMifareDump(bytes), [bytes]);
   const canExportCu = bytes.length >= 16 && bytes.length % 16 === 0;
 
   const exportForCu = async () => {
@@ -119,6 +122,14 @@ export default function DumpViewer({ dump, t, onClose }: Props) {
         >
           <KeyRound size={14} />
           {t("library.details")}
+        </button>
+        <button
+          type="button"
+          className={tab === "acl" ? "active" : ""}
+          onClick={() => setTab("acl")}
+        >
+          <ShieldAlert size={14} />
+          {t("library.acl")}
         </button>
       </div>
 
@@ -216,6 +227,84 @@ export default function DumpViewer({ dump, t, onClose }: Props) {
                 </div>
               </div>
               <p className="hint">{t("library.dumpHint")}</p>
+            </>
+          ) : (
+            <p className="muted">{t("library.notMifare")}</p>
+          )}
+        </div>
+      )}
+
+      {tab === "acl" && (
+        <div className="dump-acl">
+          {acl ? (
+            <>
+              <p
+                className={`callout ${
+                  acl.counts.bad > 0
+                    ? "warning"
+                    : acl.counts.warn > 0
+                      ? ""
+                      : "success"
+                }`}
+              >
+                {acl.counts.bad > 0 || acl.counts.warn > 0
+                  ? t("acl.summary")
+                      .replace("{bad}", String(acl.counts.bad))
+                      .replace("{warn}", String(acl.counts.warn))
+                  : t("acl.noIssues")}
+              </p>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{t("acl.sector")}</th>
+                      <th>{t("acl.trailer")}</th>
+                      <th>Key A</th>
+                      <th>Key B</th>
+                      <th>{t("acl.access")}</th>
+                      <th>{t("acl.findings")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {acl.sectors.map((sector) => (
+                      <tr key={sector.sector}>
+                        <td>{sector.sector}</td>
+                        <td>{sector.trailerBlock}</td>
+                        <td className="mono">{sector.keyA}</td>
+                        <td className="mono">{sector.keyB}</td>
+                        <td className="mono">{sector.access}</td>
+                        <td>
+                          <div className="acl-badges">
+                            {sector.findings.length === 0 ? (
+                              <span className="badge tiny success">
+                                {t("acl.ok")}
+                              </span>
+                            ) : (
+                              sector.findings.map((finding, index) => (
+                                <span
+                                  key={`${finding.kind}-${finding.block ?? "sector"}-${index}`}
+                                  className={`badge tiny ${
+                                    finding.severity === "bad"
+                                      ? "danger"
+                                      : finding.severity === "warn"
+                                        ? "warning"
+                                        : ""
+                                  }`}
+                                >
+                                  {t(`acl.kind.${finding.kind}`)}
+                                  {finding.block != null
+                                    ? ` · ${finding.block}`
+                                    : ""}
+                                </span>
+                              ))
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </>
           ) : (
             <p className="muted">{t("library.notMifare")}</p>

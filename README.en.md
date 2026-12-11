@@ -17,6 +17,8 @@ A Windows desktop studio for **Proxmark3 Easy / RDV4**. It does not reimplement 
 - Device diagnostics (`hw version`, `hw tune`, `hf/lf search`) with structured cards.
 - Full Iceman command catalog (1024 commands, 1025 help entries) and a parameter builder.
 - Dump library, HEX viewer, dump comparison, MIFARE cards, Chameleon Ultra JSON export.
+- **ACL audit** for MIFARE dumps: access bits, transport config, readable Key B and default keys.
+- **Key recovery** page: dictionary, `autopwn`, `darkside`, `nested`, `hardnested`, `staticnested` with live log and key export to a dictionary.
 - **Safe Write** for MIFARE Classic and NDEF: backup + size/UID check → write → verify → rollback; rollback is refused if the tag UID changed.
 - NDEF editor: URL, text, vCard, WiFi, raw file.
 - T5577/LF tools: detect, dump, read/write block, restore, `--verify`.

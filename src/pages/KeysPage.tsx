@@ -1,0 +1,870 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  Database,
+  KeyRound,
+  Play,
+  RefreshCw,
+  Save,
+  Search,
+  ShieldAlert,
+  Square,
+  Terminal,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
+import type { UnlistenFn } from "@tauri-apps/api/event";
+
+import { call, onPm3Event } from "../api";
+import { parseKeyMatrix, type KeyMatrix } from "../lib/keyMatrix";
+import type { DictionaryInfo, SessionState } from "../types";
+
+type Props = {
+  t: (key: string) => string;
+  session: SessionState | null;
+  onConnect: () => void;
+};
+
+type Mode =
+  | "dictionary"
+  | "autopwn"
+  | "darkside"
+  | "nested"
+  | "hardnested"
+  | "staticnested";
+
+type Size = "1k" | "2k" | "4k" | "mini";
+type KeyType = "A" | "B";
+
+type CardInfo = {
+  uid?: string;
+  atqa?: string;
+  sak?: string;
+  type?: string;
+  prng?: string;
+  magic?: string;
+};
+
+type Status = {
+  kind: "info" | "success" | "error";
+  text: string;
+};
+
+const MODES: Array<{ id: Mode; labelKey: string; hintKey: string }> = [
+  { id: "dictionary", labelKey: "keys.mode.dictionary", hintKey: "keys.mode.dictionary.hint" },
+  { id: "autopwn", labelKey: "keys.mode.autopwn", hintKey: "keys.mode.autopwn.hint" },
+  { id: "darkside", labelKey: "keys.mode.darkside", hintKey: "keys.mode.darkside.hint" },
+  { id: "nested", labelKey: "keys.mode.nested", hintKey: "keys.mode.nested.hint" },
+  { id: "hardnested", labelKey: "keys.mode.hardnested", hintKey: "keys.mode.hardnested.hint" },
+  { id: "staticnested", labelKey: "keys.mode.staticnested", hintKey: "keys.mode.staticnested.hint" },
+];
+
+function errorText(error: unknown): string {
+  if (typeof error === "string") return error;
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
+
+function sizeFlag(size: Size): string {
+  return `--${size}`;
+}
+
+function buildCommand(options: {
+  mode: Mode;
+  size: Size;
+  dictionaryPath: string;
+  dumpKeys: boolean;
+  inputBlock: string;
+  inputKeyType: KeyType;
+  knownKey: string;
+  targetBlock: string;
+  targetKeyType: KeyType;
+  slow: boolean;
+  extra: string;
+}): string {
+  const {
+    mode,
+    size,
+    dictionaryPath,
+    dumpKeys,
+    inputBlock,
+    inputKeyType,
+    knownKey,
+    targetBlock,
+    targetKeyType,
+    slow,
+    extra,
+  } = options;
+  const sizeArg = sizeFlag(size);
+  const keyTypeArg = inputKeyType === "A" ? "-a" : "-b";
+  const targetKeyArg = targetKeyType === "A" ? "--ta" : "--tb";
+  let command = "";
+
+  switch (mode) {
+    case "dictionary":
+      command = `hf mf chk ${sizeArg}${
+        dictionaryPath ? ` -f ${dictionaryPath}` : ""
+      }${dumpKeys ? " --dump" : ""}`;
+      break;
+    case "autopwn":
+      command = `hf mf autopwn ${sizeArg}`;
+      break;
+    case "darkside":
+      command = "hf mf darkside";
+      break;
+    case "nested":
+      command = `hf mf nested ${sizeArg} --blk ${inputBlock} ${keyTypeArg} -k ${knownKey} --tblk ${targetBlock} ${targetKeyArg}`;
+      break;
+    case "hardnested":
+      command = `hf mf hardnested --blk ${inputBlock} ${keyTypeArg} -k ${knownKey} --tblk ${targetBlock} ${targetKeyArg}${
+        slow ? " --slow" : ""
+      }`;
+      break;
+    case "staticnested":
+      command = `hf mf staticnested ${sizeArg} --blk ${inputBlock} ${keyTypeArg} -k ${knownKey}${
+        dumpKeys ? " --dumpkeys" : ""
+      }`;
+      break;
+  }
+
+  const suffix = extra.trim();
+  return suffix ? `${command} ${suffix}` : command;
+}
+
+function parseCard(lines: string[]): CardInfo {
+  const text = lines.join("\n");
+  const uid = text.match(/UID:\s*([0-9A-Fa-f ]{8,})/)?.[1]?.trim();
+  const atqa = text.match(/ATQA:\s*([0-9A-Fa-f ]+)/)?.[1]?.trim();
+  const sak = text.match(/SAK:\s*([0-9A-Fa-f]+)/)?.[1]?.trim();
+  const type =
+    text.match(/(MIFARE Classic [^\n]+)/)?.[1]?.trim() ??
+    text.match(/Possible types:\s*\n\s*\[\+\]\s*([^\n]+)/)?.[1]?.trim();
+  const prng = text.match(/Prng detection[.\s:]+(\w+)/i)?.[1];
+  const magic = text.match(/Magic capabilities[.\s:]+([^\n]+)/i)?.[1]?.trim();
+  return { uid, atqa, sak, type, prng, magic };
+}
+
+function parseFoundKeys(lines: string[]): string[] {
+  const found = new Set<string>();
+  for (const line of lines) {
+    if (!/key|found|recovered|valid/i.test(line)) continue;
+    for (const match of line.matchAll(/\b([0-9A-Fa-f]{12})\b/g)) {
+      found.add(match[1].toUpperCase());
+    }
+  }
+  return [...found];
+}
+
+function lineClass(text: string): string {
+  if (text.startsWith("[+]")) return "line ok";
+  if (text.startsWith("[-]")) return "line err";
+  if (text.startsWith("[!]")) return "line warn";
+  if (text.startsWith("[=]")) return "line info";
+  return "line";
+}
+
+export default function KeysPage({ t, session, onConnect }: Props) {
+  const [mode, setMode] = useState<Mode>("dictionary");
+  const [size, setSize] = useState<Size>("1k");
+  const [dictionaries, setDictionaries] = useState<DictionaryInfo[]>([]);
+  const [dictionaryPath, setDictionaryPath] = useState("");
+  const [dumpKeys, setDumpKeys] = useState(true);
+  const [inputBlock, setInputBlock] = useState("0");
+  const [inputKeyType, setInputKeyType] = useState<KeyType>("A");
+  const [knownKey, setKnownKey] = useState("FFFFFFFFFFFF");
+  const [targetBlock, setTargetBlock] = useState("4");
+  const [targetKeyType, setTargetKeyType] = useState<KeyType>("A");
+  const [slow, setSlow] = useState(false);
+  const [extra, setExtra] = useState("");
+  const [running, setRunning] = useState(false);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [log, setLog] = useState<string[]>([]);
+  const [matrix, setMatrix] = useState<KeyMatrix | null>(null);
+  const [card, setCard] = useState<CardInfo | null>(null);
+  const [saveName, setSaveName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [activeCommand, setActiveCommand] = useState("");
+
+  const logRef = useRef<string[]>([]);
+  const captureRef = useRef(false);
+  const activeJobRef = useRef<number | null>(null);
+  const pendingCommandRef = useRef<string | null>(null);
+  const kindRef = useRef<"scan" | "attack" | null>(null);
+  const startedRef = useRef<number | null>(null);
+  const finishRef = useRef<(success: boolean, message: string) => void>(() => {});
+  const tRef = useRef(t);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
+  useEffect(() => {
+    call<DictionaryInfo[]>("list_dictionaries")
+      .then(setDictionaries)
+      .catch(() => {
+        // Dictionaries are optional; the built-in default list still works.
+      });
+  }, []);
+
+  const appendLog = useCallback((line: string) => {
+    const next = [...logRef.current, line].slice(-3000);
+    logRef.current = next;
+    setLog(next);
+  }, []);
+
+  const finish = useCallback(
+    (success: boolean, message: string) => {
+      const wasScan = kindRef.current === "scan";
+      captureRef.current = false;
+      pendingCommandRef.current = null;
+      activeJobRef.current = null;
+      kindRef.current = null;
+      setRunning(false);
+      setElapsed(startedRef.current ? Date.now() - startedRef.current : 0);
+
+      if (wasScan) {
+        setCard(parseCard(logRef.current));
+        setStatus({
+          kind: success ? "success" : "error",
+          text: success ? t("keys.scanDone") : message,
+        });
+      } else {
+        setMatrix(parseKeyMatrix(logRef.current));
+        setStatus({
+          kind: success ? "success" : "error",
+          text: success ? t("keys.finished") : message,
+        });
+      }
+    },
+    [t],
+  );
+
+  useEffect(() => {
+    finishRef.current = finish;
+  }, [finish]);
+
+  useEffect(() => {
+    let disposed = false;
+    let unlisten: UnlistenFn | undefined;
+    onPm3Event((event) => {
+      if (event.type === "job_started") {
+        if (
+          pendingCommandRef.current &&
+          event.command === pendingCommandRef.current &&
+          activeJobRef.current === null
+        ) {
+          activeJobRef.current = event.id;
+          pendingCommandRef.current = null;
+        }
+        return;
+      }
+      if (event.type === "output") {
+        if (captureRef.current) appendLog(event.line);
+        return;
+      }
+      if (event.type === "job_finished") {
+        if (event.id === activeJobRef.current) {
+          finishRef.current(event.success, event.message);
+        }
+        return;
+      }
+      if (event.type === "job_timeout") {
+        if (event.id === activeJobRef.current) {
+          finishRef.current(false, tRef.current("keys.timeout"));
+        }
+        return;
+      }
+      if (event.type === "state") {
+        if (event.status !== "connected" && event.status !== "offline") {
+          if (captureRef.current) {
+            finishRef.current(false, event.message);
+          }
+        }
+      }
+    })
+      .then((cleanup) => {
+        if (disposed) cleanup();
+        else unlisten = cleanup;
+      })
+      .catch(() => {
+        // Browser preview: no Tauri event bridge.
+      });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, [appendLog]);
+
+  useEffect(() => {
+    if (!running || startedAt == null) return;
+    const timer = window.setInterval(() => {
+      setElapsed(Date.now() - startedAt);
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [running, startedAt]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [log]);
+
+  const preview = useMemo(
+    () =>
+      buildCommand({
+        mode,
+        size,
+        dictionaryPath,
+        dumpKeys,
+        inputBlock,
+        inputKeyType,
+        knownKey,
+        targetBlock,
+        targetKeyType,
+        slow,
+        extra,
+      }),
+    [
+      dictionaryPath,
+      dumpKeys,
+      extra,
+      inputBlock,
+      inputKeyType,
+      knownKey,
+      mode,
+      size,
+      slow,
+      targetBlock,
+      targetKeyType,
+    ],
+  );
+
+  const needsKnownKey =
+    mode === "nested" || mode === "hardnested" || mode === "staticnested";
+  const knownKeyValid = /^[0-9A-Fa-f]{12}$/.test(knownKey.trim());
+  const canRun =
+    Boolean(session) && !running && (!needsKnownKey || knownKeyValid);
+
+  const foundKeys = useMemo(() => {
+    const found = new Set<string>();
+    if (matrix) {
+      Object.values(matrix.keysA).forEach((key) => found.add(key));
+      Object.values(matrix.keysB).forEach((key) => found.add(key));
+    }
+    for (const key of parseFoundKeys(log)) found.add(key);
+    return [...found];
+  }, [log, matrix]);
+
+  const start = useCallback(
+    async (kind: "scan" | "attack", rawCommand: string) => {
+      if (!session) {
+        setStatus({ kind: "error", text: t("keys.needSession") });
+        return;
+      }
+      if (running) return;
+      if (
+        kind === "attack" &&
+        !window.confirm(
+          t("keys.dangerConfirm").replace("{cmd}", rawCommand),
+        )
+      ) {
+        return;
+      }
+
+      let command = rawCommand;
+      if (kind === "attack" && mode === "dictionary" && dictionaryPath) {
+        try {
+          const short = await call<string>("short_path", {
+            path: dictionaryPath,
+          });
+          command = command.replace(dictionaryPath, short);
+        } catch (error) {
+          setStatus({ kind: "error", text: errorText(error) });
+          return;
+        }
+      }
+
+      setRunning(true);
+      setStatus({
+        kind: "info",
+        text: kind === "scan" ? t("keys.scanning") : t("keys.attackStarted"),
+      });
+      setActiveCommand(command);
+      setLog([]);
+      logRef.current = [];
+      setMatrix(null);
+      if (kind === "scan") setCard(null);
+      setElapsed(0);
+      startedRef.current = Date.now();
+      setStartedAt(Date.now());
+      captureRef.current = true;
+      kindRef.current = kind;
+      pendingCommandRef.current = command;
+
+      try {
+        const id = await call<number>("run_command", { command });
+        if (activeJobRef.current === null) activeJobRef.current = id;
+      } catch (error) {
+        captureRef.current = false;
+        pendingCommandRef.current = null;
+        kindRef.current = null;
+        setRunning(false);
+        setStatus({ kind: "error", text: errorText(error) });
+      }
+    },
+    [dictionaryPath, mode, running, session, t],
+  );
+
+  const stop = useCallback(async () => {
+    if (!window.confirm(t("keys.stopConfirm"))) return;
+    try {
+      await call("kill_session", { reason: t("keys.stopped") });
+      captureRef.current = false;
+      pendingCommandRef.current = null;
+      activeJobRef.current = null;
+      kindRef.current = null;
+      setRunning(false);
+      setStatus({ kind: "info", text: t("keys.stopped") });
+    } catch (error) {
+      setStatus({ kind: "error", text: errorText(error) });
+    }
+  }, [t]);
+
+  const saveDictionary = useCallback(async () => {
+    if (foundKeys.length === 0) return;
+    setSaving(true);
+    try {
+      const name = saveName.trim() || t("keys.defaultDictName");
+      const info = await call<DictionaryInfo>("add_dictionary_text", {
+        name,
+        text: foundKeys.join("\n"),
+        source: "key-recovery",
+      });
+      setStatus({
+        kind: "success",
+        text: t("keys.saved")
+          .replace("{name}", info.name)
+          .replace("{count}", String(info.key_count)),
+      });
+      setSaveName("");
+      const next = await call<DictionaryInfo[]>("list_dictionaries");
+      setDictionaries(next);
+    } catch (error) {
+      setStatus({ kind: "error", text: errorText(error) });
+    } finally {
+      setSaving(false);
+    }
+  }, [foundKeys, saveName, t]);
+
+  const sizeSelect = (
+    <label className="field grow">
+      <span>{t("keys.size")}</span>
+      <select
+        value={size}
+        disabled={running}
+        onChange={(event) => setSize(event.target.value as Size)}
+      >
+        <option value="1k">MIFARE Classic 1K</option>
+        <option value="2k">MIFARE Classic 2K</option>
+        <option value="4k">MIFARE Classic 4K</option>
+        <option value="mini">MIFARE Classic Mini</option>
+      </select>
+    </label>
+  );
+
+  return (
+    <div className="page keys-page">
+      <div className="grid two">
+        <section className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <Wifi size={17} /> {t("keys.card")}
+              </h3>
+              <p className="muted">{t("keys.scanHint")}</p>
+            </div>
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={() => void start("scan", "hf search")}
+              disabled={running || !session}
+            >
+              {running && kindRef.current === "scan" ? (
+                <RefreshCw className="spin" size={14} />
+              ) : (
+                <Search size={14} />
+              )}
+              {t("keys.scan")}
+            </button>
+          </div>
+
+          {!session ? (
+            <div className="empty-state compact">
+              <WifiOff size={26} />
+              <p>{t("keys.needSession")}</p>
+              <button type="button" className="btn primary" onClick={onConnect}>
+                {t("device.connect")}
+              </button>
+            </div>
+          ) : session.status === "offline" ? (
+            <p className="callout warning">{t("keys.offline")}</p>
+          ) : card ? (
+            <div className="info-grid">
+              <div className="info-item">
+                <span>UID</span>
+                <strong>{card.uid ?? "—"}</strong>
+              </div>
+              <div className="info-item">
+                <span>{t("keys.type")}</span>
+                <strong>{card.type ?? "—"}</strong>
+              </div>
+              <div className="info-item">
+                <span>ATQA</span>
+                <strong>{card.atqa ?? "—"}</strong>
+              </div>
+              <div className="info-item">
+                <span>SAK</span>
+                <strong>{card.sak ?? "—"}</strong>
+              </div>
+              <div className="info-item">
+                <span>PRNG</span>
+                <strong>{card.prng ?? "—"}</strong>
+              </div>
+              <div className="info-item">
+                <span>{t("keys.magic")}</span>
+                <strong>{card.magic ?? "—"}</strong>
+              </div>
+            </div>
+          ) : (
+            <p className="muted">{t("keys.noCard")}</p>
+          )}
+        </section>
+
+        <section className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <ShieldAlert size={17} /> {t("keys.mode")}
+              </h3>
+              <p className="muted">{t("keys.onlyOwn")}</p>
+            </div>
+          </div>
+
+          <div className="keys-modes">
+            {MODES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`chip ${mode === item.id ? "active" : ""}`}
+                disabled={running}
+                onClick={() => setMode(item.id)}
+              >
+                {t(item.labelKey)}
+              </button>
+            ))}
+          </div>
+          <p className="hint">{t(MODES.find((item) => item.id === mode)?.hintKey ?? "")}</p>
+
+          <div className="field-row">
+            {mode !== "darkside" && mode !== "hardnested" ? sizeSelect : null}
+            {mode === "dictionary" ? (
+              <label className="field grow">
+                <span>{t("keys.dictionary")}</span>
+                <select
+                  value={dictionaryPath}
+                  disabled={running}
+                  onChange={(event) => setDictionaryPath(event.target.value)}
+                >
+                  <option value="">{t("keys.builtinDefault")}</option>
+                  {dictionaries.map((item) => (
+                    <option key={item.id} value={item.path}>
+                      {item.name} · {item.key_count}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+          </div>
+
+          {needsKnownKey ? (
+            <div className="field-row">
+              <label className="field grow">
+                <span>{t("keys.inputBlock")}</span>
+                <input
+                  value={inputBlock}
+                  disabled={running}
+                  onChange={(event) => setInputBlock(event.target.value)}
+                />
+              </label>
+              <label className="field grow">
+                <span>{t("keys.inputKeyType")}</span>
+                <select
+                  value={inputKeyType}
+                  disabled={running}
+                  onChange={(event) =>
+                    setInputKeyType(event.target.value as KeyType)
+                  }
+                >
+                  <option value="A">Key A</option>
+                  <option value="B">Key B</option>
+                </select>
+              </label>
+              <label className="field grow">
+                <span>{t("keys.knownKey")}</span>
+                <input
+                  value={knownKey}
+                  disabled={running}
+                  spellCheck={false}
+                  onChange={(event) => setKnownKey(event.target.value)}
+                />
+              </label>
+            </div>
+          ) : null}
+
+          {mode === "nested" || mode === "hardnested" ? (
+            <div className="field-row">
+              <label className="field grow">
+                <span>{t("keys.targetBlock")}</span>
+                <input
+                  value={targetBlock}
+                  disabled={running}
+                  onChange={(event) => setTargetBlock(event.target.value)}
+                />
+              </label>
+              <label className="field grow">
+                <span>{t("keys.targetKeyType")}</span>
+                <select
+                  value={targetKeyType}
+                  disabled={running}
+                  onChange={(event) =>
+                    setTargetKeyType(event.target.value as KeyType)
+                  }
+                >
+                  <option value="A">Key A</option>
+                  <option value="B">Key B</option>
+                </select>
+              </label>
+            </div>
+          ) : null}
+
+          {mode === "dictionary" || mode === "staticnested" ? (
+            <label className="toggle-row">
+              <div>
+                <strong>{t("keys.dumpKeys")}</strong>
+                <span className="muted">{t("keys.dumpKeysHint")}</span>
+              </div>
+              <input
+                type="checkbox"
+                checked={dumpKeys}
+                disabled={running}
+                onChange={(event) => setDumpKeys(event.target.checked)}
+              />
+            </label>
+          ) : null}
+
+          {mode === "hardnested" ? (
+            <label className="toggle-row">
+              <div>
+                <strong>{t("keys.slow")}</strong>
+                <span className="muted">{t("keys.slowHint")}</span>
+              </div>
+              <input
+                type="checkbox"
+                checked={slow}
+                disabled={running}
+                onChange={(event) => setSlow(event.target.checked)}
+              />
+            </label>
+          ) : null}
+
+          <label className="field">
+            <span>{t("keys.extra")}</span>
+            <input
+              value={extra}
+              disabled={running}
+              placeholder="--force"
+              onChange={(event) => setExtra(event.target.value)}
+            />
+          </label>
+
+          <code className="keys-preview">{preview}</code>
+          {needsKnownKey && !knownKeyValid ? (
+            <p className="callout warning">{t("keys.invalidKey")}</p>
+          ) : null}
+          {activeCommand ? (
+            <p className="muted small-path">{activeCommand}</p>
+          ) : null}
+
+          <div className="actions">
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => void start("attack", preview)}
+              disabled={!canRun}
+            >
+              {running ? (
+                <RefreshCw className="spin" size={15} />
+              ) : (
+                <Play size={15} />
+              )}
+              {t("keys.run")}
+            </button>
+            {running ? (
+              <button
+                type="button"
+                className="btn ghost danger"
+                onClick={() => void stop()}
+              >
+                <Square size={14} />
+                {t("keys.stop")}
+              </button>
+            ) : null}
+          </div>
+          {status ? (
+            <p
+              className={`callout ${
+                status.kind === "error"
+                  ? "warning"
+                  : status.kind === "success"
+                    ? "success"
+                    : ""
+              }`}
+            >
+              {status.text}
+            </p>
+          ) : null}
+        </section>
+      </div>
+
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <h3>
+              <Terminal size={17} /> {t("keys.log")}
+            </h3>
+            <p className="muted">
+              {running
+                ? `${t("keys.running")} · ${Math.floor(elapsed / 1000)} s`
+                : t("keys.logHint")}
+            </p>
+          </div>
+          <div className="actions">
+            {running ? (
+              <span className="running-pill">
+                <span className="spinner" />
+                {t("keys.running")}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={() => {
+                setLog([]);
+                logRef.current = [];
+              }}
+              disabled={log.length === 0}
+            >
+              {t("keys.clear")}
+            </button>
+          </div>
+        </div>
+        <div className="console-output keys-log">
+          {log.length === 0 ? (
+            <div className="console-empty">
+              <Terminal size={30} />
+              <p>{t("keys.logEmpty")}</p>
+            </div>
+          ) : (
+            log.map((line, index) => (
+              <div className={lineClass(line)} key={`${index}-${line}`}>
+                {line}
+              </div>
+            ))
+          )}
+          <div ref={bottomRef} />
+        </div>
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <h3>
+              <KeyRound size={17} /> {t("keys.keys")}
+            </h3>
+            <p className="muted">{t("keys.keysHint")}</p>
+          </div>
+          <div className="actions">
+            <input
+              className="keys-save-name"
+              value={saveName}
+              disabled={saving}
+              placeholder={t("keys.dictName")}
+              onChange={(event) => setSaveName(event.target.value)}
+            />
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={() => void saveDictionary()}
+              disabled={saving || foundKeys.length === 0}
+            >
+              {saving ? (
+                <RefreshCw className="spin" size={14} />
+              ) : (
+                <Save size={14} />
+              )}
+              {t("keys.saveToDictionary")}
+            </button>
+          </div>
+        </div>
+
+        {matrix && matrix.foundA + matrix.foundB > 0 ? (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t("keys.sector")}</th>
+                  <th>Key A</th>
+                  <th>Key B</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Array.from({ length: matrix.maxSector + 1 }, (_, sector) => (
+                  <tr key={sector}>
+                    <td>{sector}</td>
+                    <td className="mono">{matrix.keysA[sector] ?? "—"}</td>
+                    <td className="mono">{matrix.keysB[sector] ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : foundKeys.length > 0 ? (
+          <div className="keys-found">
+            <p className="muted">{t("keys.foundKeys")}</p>
+            <div className="keys-found-list">
+              {foundKeys.map((key) => (
+                <code key={key}>{key}</code>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="empty-state compact">
+            <Database size={26} />
+            <p>{t("keys.noKeys")}</p>
+          </div>
+        )}
+
+        {foundKeys.length > 0 ? (
+          <p className="hint">
+            {t("keys.foundCount").replace("{count}", String(foundKeys.length))}
+          </p>
+        ) : null}
+      </section>
+
+      <p className="hint keys-disclaimer">
+        <AlertTriangle size={14} /> {t("keys.disclaimer")}
+      </p>
+    </div>
+  );
+}
