@@ -1,7 +1,7 @@
 {
   "name": "proxmark-studio",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Graphical studio for Proxmark3 with Safe Write, dumps, recipes, diagnostics and an Iceman client adapter.",
   "license": "GPL-3.0-or-later",
   "author": "Idris Gindullin",
