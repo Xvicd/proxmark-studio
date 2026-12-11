@@ -95,6 +95,9 @@ export default function DictionariesPage({
   onConnect,
 }: Props) {
   const [tab, setTab] = useState<"dictionaries" | "recovery">("dictionaries");
+  useEffect(() => {
+    document.querySelector(".content")?.scrollTo({ top: 0 });
+  }, [tab]);
   const [dictionaries, setDictionaries] = useState<DictionaryInfo[]>([]);
   const [remote, setRemote] = useState<RemoteDictionary[]>([]);
   const [viewer, setViewer] = useState<DictionaryContent | null>(null);

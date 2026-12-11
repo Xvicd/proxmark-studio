@@ -143,6 +143,15 @@ export default function LibraryPage({ appInfo, t, onOpenDataDir }: Props) {
         </section>
       </div>
 
+      {viewer && (
+        <DumpViewer
+          dump={viewer}
+          t={t}
+          onClose={() => setViewer(null)}
+          compact
+        />
+      )}
+
       <section className="card">
         <div className="card-head">
           <div>
@@ -260,14 +269,6 @@ export default function LibraryPage({ appInfo, t, onOpenDataDir }: Props) {
           </div>
         )}
       </section>
-
-      {viewer && (
-        <DumpViewer
-          dump={viewer}
-          t={t}
-          onClose={() => setViewer(null)}
-        />
-      )}
     </div>
   );
 }

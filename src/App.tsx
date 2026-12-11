@@ -566,7 +566,7 @@ export default function App() {
           </div>
         )}
 
-        <div className="content">
+        <div className={`content ${page === "console" ? "content-console" : ""}`}>
           {page === "device" && (
             <DevicePage
               settings={settings}

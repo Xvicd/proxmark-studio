@@ -3812,3 +3812,97 @@ tbody tr:last-child td {
 .dump-acl .acl-badges .badge {
   white-space: nowrap;
 }
+
+/* Compact dump viewer in the library */
+.dump-viewer.compact {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.dump-viewer.compact .hex-view,
+.dump-viewer.compact .dump-blocks,
+.dump-viewer.compact .dump-acl .table-wrap {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+/* Keep the console input visible inside the window */
+.content-console {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.content-console .console-page {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.content-console .console-card {
+  min-height: 0;
+}
+
+.content-console .console-output {
+  min-height: 0;
+}
+
+.content-console .jobs-card {
+  flex: 0 0 auto;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+/* Key recovery recommendation */
+.recommendation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.recommendation-text p {
+  margin: 4px 0 0;
+}
+
+.recommendation-text strong {
+  display: block;
+}
+
+/* Key recovery responsive layout */
+.keys-page {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.keys-page .grid.two {
+  align-items: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.keys-page .grid.two > * {
+  min-width: 0;
+}
+
+.keys-page .field-row {
+  flex-wrap: wrap;
+}
+
+.keys-page .field {
+  min-width: 0;
+}
+
+.keys-page .field input,
+.keys-page .field select {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 1280px) {
+  .keys-page .grid.two {
+    grid-template-columns: 1fr;
+  }
+}

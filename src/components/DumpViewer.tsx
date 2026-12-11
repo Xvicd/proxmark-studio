@@ -26,11 +26,17 @@ type Props = {
   dump: DumpContent;
   t: (key: string) => string;
   onClose: () => void;
+  compact?: boolean;
 };
 
 type Tab = "hex" | "blocks" | "details" | "acl";
 
-export default function DumpViewer({ dump, t, onClose }: Props) {
+export default function DumpViewer({
+  dump,
+  t,
+  onClose,
+  compact = false,
+}: Props) {
   const [tab, setTab] = useState<Tab>("hex");
   const [exporting, setExporting] = useState(false);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
@@ -61,7 +67,7 @@ export default function DumpViewer({ dump, t, onClose }: Props) {
   };
 
   return (
-    <section className="card dump-viewer">
+    <section className={`card dump-viewer ${compact ? "compact" : ""}`}>
       <div className="card-head">
         <div>
           <h3>

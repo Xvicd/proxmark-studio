@@ -197,7 +197,7 @@ export default function KeysPage({
   const captureRef = useRef(false);
   const activeJobRef = useRef<number | null>(null);
   const pendingCommandRef = useRef<string | null>(null);
-  const kindRef = useRef<"scan" | "attack" | null>(null);
+  const kindRef = useRef<"scan" | "check" | "attack" | null>(null);
   const startedRef = useRef<number | null>(null);
   const finishRef = useRef<(success: boolean, message: string) => void>(() => {});
   const tRef = useRef(t);
@@ -223,7 +223,7 @@ export default function KeysPage({
 
   const finish = useCallback(
     (success: boolean, message: string) => {
-      const wasScan = kindRef.current === "scan";
+      const kind = kindRef.current;
       captureRef.current = false;
       pendingCommandRef.current = null;
       activeJobRef.current = null;
@@ -231,11 +231,17 @@ export default function KeysPage({
       setRunning(false);
       setElapsed(startedRef.current ? Date.now() - startedRef.current : 0);
 
-      if (wasScan) {
+      if (kind === "scan") {
         setCard(parseCard(logRef.current));
         setStatus({
           kind: success ? "success" : "error",
           text: success ? t("keys.scanDone") : message,
+        });
+      } else if (kind === "check") {
+        setMatrix(parseKeyMatrix(logRef.current));
+        setStatus({
+          kind: success ? "success" : "error",
+          text: success ? t("keys.checkDone") : message,
         });
       } else {
         setMatrix(parseKeyMatrix(logRef.current));
@@ -362,8 +368,68 @@ export default function KeysPage({
     return [...found];
   }, [log, matrix]);
 
+  const totalSectors = matrix ? matrix.maxSector + 1 : 0;
+  const allKeys = Boolean(
+    matrix &&
+      totalSectors > 0 &&
+      matrix.foundA >= totalSectors &&
+      matrix.foundB >= totalSectors,
+  );
+  const recommendation = useMemo<{
+    mode: Mode | null;
+    text: string;
+    tone: "info" | "success" | "warning";
+  }>(() => {
+    if (!card) {
+      return { mode: null, text: t("keys.recommend.scan"), tone: "info" };
+    }
+    const type = (card.type ?? "").toLowerCase();
+    if (type && !type.includes("mifare")) {
+      return {
+        mode: null,
+        text: t("keys.recommend.notMifare"),
+        tone: "warning",
+      };
+    }
+    const weak = /weak/i.test(card.prng ?? "");
+    const magic = /gen\s*2|cuid|magic/i.test(card.magic ?? "");
+    const magicNote = magic ? ` ${t("keys.recommend.magic")}` : "";
+    if (allKeys) {
+      return {
+        mode: null,
+        text: t("keys.recommend.allKeys"),
+        tone: "success",
+      };
+    }
+    if (foundKeys.length > 0) {
+      return {
+        mode: weak ? "nested" : "hardnested",
+        text: `${t(
+          weak
+            ? "keys.recommend.weakWithKeys"
+            : "keys.recommend.strongWithKeys",
+        )}${magicNote}`,
+        tone: "success",
+      };
+    }
+    if (weak) {
+      return {
+        mode: "darkside",
+        text: `${t("keys.recommend.weakNoKeys")}${magicNote}`,
+        tone: "success",
+      };
+    }
+    return {
+      mode: "autopwn",
+      text: `${t("keys.recommend.strongNoKeys")}${magicNote}`,
+      tone: "warning",
+    };
+  }, [allKeys, card, foundKeys.length, t]);
+
+  const recommendedMode = recommendation.mode;
+
   const start = useCallback(
-    async (kind: "scan" | "attack", rawCommand: string) => {
+    async (kind: "scan" | "check" | "attack", rawCommand: string) => {
       if (!session) {
         setStatus({ kind: "error", text: t("keys.needSession") });
         return;
@@ -394,7 +460,12 @@ export default function KeysPage({
       setRunning(true);
       setStatus({
         kind: "info",
-        text: kind === "scan" ? t("keys.scanning") : t("keys.attackStarted"),
+        text:
+          kind === "scan"
+            ? t("keys.scanning")
+            : kind === "check"
+              ? t("keys.checkStarted")
+              : t("keys.attackStarted"),
       });
       setActiveCommand(command);
       setLog([]);
@@ -490,19 +561,34 @@ export default function KeysPage({
               </h3>
               <p className="muted">{t("keys.scanHint")}</p>
             </div>
-            <button
-              type="button"
-              className="btn ghost small"
-              onClick={() => void start("scan", "hf search")}
-              disabled={running || !session}
-            >
-              {running && kindRef.current === "scan" ? (
-                <RefreshCw className="spin" size={14} />
-              ) : (
-                <Search size={14} />
-              )}
-              {t("keys.scan")}
-            </button>
+            <div className="actions">
+              <button
+                type="button"
+                className="btn ghost small"
+                onClick={() => void start("scan", "hf search")}
+                disabled={running || !session}
+              >
+                {running && kindRef.current === "scan" ? (
+                  <RefreshCw className="spin" size={14} />
+                ) : (
+                  <Search size={14} />
+                )}
+                {t("keys.scan")}
+              </button>
+              <button
+                type="button"
+                className="btn ghost small"
+                onClick={() => void start("check", `hf mf chk --${size}`)}
+                disabled={running || !session}
+              >
+                {running && kindRef.current === "check" ? (
+                  <RefreshCw className="spin" size={14} />
+                ) : (
+                  <KeyRound size={14} />
+                )}
+                {t("keys.checkKeys")}
+              </button>
+            </div>
           </div>
 
           {!session ? (
@@ -555,6 +641,30 @@ export default function KeysPage({
               </h3>
               <p className="muted">{t("keys.onlyOwn")}</p>
             </div>
+          </div>
+
+          <div
+            className={`callout recommendation ${
+              recommendation.tone === "warning"
+                ? "warning"
+                : recommendation.tone === "success"
+                  ? "success"
+                  : ""
+            }`}
+          >
+            <div className="recommendation-text">
+              <strong>{t("keys.recommend")}</strong>
+              <p>{recommendation.text}</p>
+            </div>
+            {recommendedMode ? (
+              <button
+                type="button"
+                className="btn ghost small"
+                onClick={() => setMode(recommendedMode)}
+              >
+                {t("keys.recommend.apply")}
+              </button>
+            ) : null}
           </div>
 
           <div className="keys-modes">
