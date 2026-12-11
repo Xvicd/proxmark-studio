@@ -17,8 +17,8 @@ PM3 Workbench — оболочка. Она не содержит исходни�
 - Rust-зависимости перечислены в `Cargo.lock`; их лицензии — в метаданных crates.io.
 - npm-зависимости перечислены в `package-lock.json`; основные: Tauri, React, Vite,
   lucide-react.
-- Tauri, WebView2, React и lucide-react распространяются под своими лицензиями
-  (MIT/Apache-2.0 и совместимые).
+- Tauri, React и lucide-react распространяются под MIT/Apache-2.0/ISC и совместимыми лицензиями.
+- WebView2 — компонент Microsoft, распространяется по лицензии Microsoft; приложение использует системный runtime и не включает его в репозиторий.
 
 ## Иконки и оформление
 
