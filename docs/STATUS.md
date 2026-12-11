@@ -69,6 +69,7 @@
 - `npm run check` — успешно.
 - `cargo test -p proxmark-studio-ops` — 8 тестов (ACL, safety, словари) успешно.
 - MCP-сервер на реальном COM8: `hw version` и `hf search` через stdio, карта UID `D4 7D 08 3F`, PRNG weak.
+- MCP подключён в OpenCode (16 инструментов); проверены `device_status`, `dump_list`, `acl_audit`, `hf_search` и запрет записи без `confirm`.
 - `npm run tauri:build` 0.4.1 — успешно; NSIS и MSI собраны, SHA256 совпадает с релизом.
 - GitHub Release `v0.4.1` — ассеты проверены по размеру и SHA256.
 - Rust-тесты: 34 unit + 1 integration через mock — успешно.
