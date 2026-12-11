@@ -1,6 +1,6 @@
 # Состояние разработки
 
-Дата: 11.12.2026
+Дата: 12.12.2026
 
 ## Готово и проверено
 
@@ -64,6 +64,8 @@
 ## Проверки
 
 - `npm run check` — успешно.
+- `npm run tauri:build` 0.4.1 — успешно; NSIS и MSI собраны, SHA256 совпадает с релизом.
+- GitHub Release `v0.4.1` — ассеты проверены по размеру и SHA256.
 - Rust-тесты: 34 unit + 1 integration через mock — успешно.
 - `npm audit --omit=dev` — 0 уязвимостей; `cargo audit` — 0 уязвимостей, предупреждение `chrono` (transitive Tauri) подавлено в `.cargo/audit.toml`.
 - Реальная сессия с клиентом v4.23346 и Proxmark3 Easy на COM8 — успешно: `hw version`, `hw status`, `hw tune`, `hf search`, `hf mf info`, `hf mf chk`, `hf mf autopwn`, `lf em 410x clone`.
