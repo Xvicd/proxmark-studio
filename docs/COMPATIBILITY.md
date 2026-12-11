@@ -4,7 +4,7 @@
 
 | Параметр | Значение |
 |---|---|
-| Версия | 0.4.0 |
+| Версия | 0.4.1 |
 | ОС | Windows 10 (1903+) / Windows 11, x64 |
 | UI | WebView2, RU/EN, тёмная/светлая тема |
 | Сборка | Tauri 2, Rust stable, MSVC или MinGW-w64 GNU-target |

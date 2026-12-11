@@ -39,7 +39,7 @@ git status
 ## 3. Коммит и push
 
 ```powershell
-git commit -m "chore: prepare Proxmark Studio 0.4.0 for public release"
+git commit -m "chore: prepare Proxmark Studio 0.4.1 for public release"
 git branch -M main
 git remote add origin https://github.com/<owner>/proxmark-studio.git
 git push -u origin main
@@ -54,14 +54,14 @@ git push -u origin main
 - Включите **Require a pull request before merging** для `main`.
 - Включите **Require status checks**: `CI / check`, `Security / audit`.
 
-## 5. Релиз 0.4.0
+## 5. Релиз 0.4.1
 
 1. Соберите установщики: `npm run tauri:build`.
 2. Проверьте `hw version`, `hw tune`, Safe Write на тестовой метке.
-3. Создайте тег `v0.4.0` и GitHub Release.
+3. Создайте тег `v0.4.1` и GitHub Release.
 4. Приложите:
-   - `Proxmark Studio_0.4.0_x64-setup.exe` — per-user, `%LOCALAPPDATA%`, без администратора;
-   - `Proxmark Studio_0.4.0_x64_en-US.msi` — per-machine, `Program Files`, требует администратора;
+   - `Proxmark Studio_0.4.1_x64-setup.exe` — per-user, `%LOCALAPPDATA%`, без администратора;
+   - `Proxmark Studio_0.4.1_x64_en-US.msi` — per-machine, `Program Files`, требует администратора;
    - `SHA256SUMS.txt`.
 5. Не прикладывайте клиент Iceman и прошивку, если не готовы выполнить требования GPL
    и не хотите поддерживать их распространение. Ссылайтесь на upstream.
@@ -69,7 +69,7 @@ git push -u origin main
 Пример SHA256:
 
 ```powershell
-Get-FileHash "Proxmark Studio_0.4.0_x64-setup.exe" -Algorithm SHA256
+Get-FileHash "Proxmark Studio_0.4.1_x64-setup.exe" -Algorithm SHA256
 ```
 
 ## 6. Скриншоты

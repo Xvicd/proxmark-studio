@@ -2515,7 +2515,7 @@ dependencies = [
 
 [[package]]
 name = "proxmark-studio"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "base64 0.22.1",
  "proxmark-studio-core",
@@ -2530,7 +2530,7 @@ dependencies = [
 
 [[package]]
 name = "proxmark-studio-core"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "rusqlite",
  "serde",
@@ -2543,7 +2543,7 @@ dependencies = [
 
 [[package]]
 name = "proxmark-studio-mock"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "proxmark-studio-core",
 ]

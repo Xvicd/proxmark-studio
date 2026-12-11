@@ -12,13 +12,13 @@
 
 ## Установка из релиза
 
-1. Скачайте `Proxmark Studio_0.4.0_x64-setup.exe` или `.msi` из GitHub Releases.
+1. Скачайте `Proxmark Studio_0.4.1_x64-setup.exe` или `.msi` из GitHub Releases.
 2. `setup.exe` ставит приложение per-user в `%LOCALAPPDATA%\Proxmark Studio` и не требует администратора. `.msi` ставит per-machine в `Program Files` и требует прав администратора.
 3. Если Windows SmartScreen предупреждает о неизвестном издателе — установщики пока не подписаны. Сверьте SHA256 с релизом.
 4. Запустите **Proxmark Studio**.
 5. При первом запуске примите предупреждение: приложение работает с реальными метками, используйте только свои и делайте backup.
 
-Портативного ZIP в 0.4.0 нет. Установленный `proxmark-studio.exe` использует соседний `WebView2Loader.dll`; копировать только exe недостаточно.
+Портативного ZIP в 0.4.1 нет. Установленный `proxmark-studio.exe` использует соседний `WebView2Loader.dll`; копировать только exe недостаточно.
 
 ## Настройка клиента
 
