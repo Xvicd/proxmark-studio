@@ -74,6 +74,10 @@ opencode mcp list
 | `dump_extract_keys` | Ключи из sector trailer |
 | `dump_guess` | UID/SAK/ATQA/тип по дампу |
 | `acl_audit` | ACL-аудит MIFARE |
+| `safe_write_mifare` | Safe Write MIFARE: backup → UID/размер → restore → verify → rollback; `confirm: true` |
+| `safe_write_ndef_file` | Safe Write NDEF-файла; `confirm: true` |
+| `safe_write_ndef_record` | Text/URL/vCard/WiFi NDEF + Safe Write; `confirm: true` |
+| `key_recover` | `dictionary`, `autopwn`, `darkside`, `nested`, `hardnested`, `staticnested`; `confirm: true` |
 | `dictionary_list` / `dictionary_read` / `dictionary_add` | Словари |
 
 ## Безопасность
@@ -87,6 +91,7 @@ opencode mcp list
 
 ## Ограничения
 
-- Пока нет отдельных MCP-инструментов для Safe Write, NDEF и восстановления ключей. Они появятся после переноса этих операций в `proxmark-studio-ops`.
+- Safe Write и `key_recover` требуют `confirm: true`; без него сервер отказывает до обращения к карте.
+- GUI пока использует свои Tauri-команды; перевод GUI на `proxmark-studio-ops` — следующий шаг.
 - `pm3_run` возвращает сырые строки клиента; сложный вывод парсится вызывающей стороной.
 - Один экземпляр сервера использует одну сессию Iceman; параллельные вызовы сериализуются.

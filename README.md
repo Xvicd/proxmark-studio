@@ -37,7 +37,7 @@
 ## Автоматизация
 
 - **`proxmark-studio-cli`** — headless-команды, дампы, ACL и словари с `--json`.
-- **`proxmark-studio-mcp`** — локальный MCP-сервер по stdio для OpenCode и агентов: `pm3_run`, `hf_search`, `dump_*`, `acl_audit`, словари. Записи требуют `confirm: true`.
+- **`proxmark-studio-mcp`** — локальный MCP-сервер по stdio для OpenCode и агентов: `pm3_run`, `hf_search`, `dump_*`, `acl_audit`, Safe Write, `key_recover`, словари. Записи требуют `confirm: true`.
 - Подробнее: [docs/MCP.md](docs/MCP.md) и [docs/CLI.md](docs/CLI.md).
 
 ## Требования

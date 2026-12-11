@@ -16,9 +16,13 @@ use proxmark_studio_core::ports;
 use proxmark_studio_core::storage::Storage;
 
 pub mod acl;
+pub mod key_recovery;
+pub mod safe_write;
 pub mod safety;
 
 pub use acl::DumpAcl;
+pub use key_recovery::KeyRecoveryRequest;
+pub use safe_write::{NdefPayload, SafeWriteReport};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct DeviceStatus {
@@ -314,6 +318,95 @@ impl Ops {
             output,
             elapsed_ms: started.elapsed().as_millis() as u64,
         })
+    }
+
+    pub fn client_home(&self) -> Result<PathBuf, String> {
+        let settings = self.settings();
+        let client = if settings.use_mock {
+            paths::resolve_mock_path()
+        } else {
+            paths::resolve_client_path(&settings.client_path)
+        }
+        .ok_or_else(|| "Клиент proxmark3.exe не найден".to_string())?;
+        let dir = client
+            .parent()
+            .ok_or_else(|| "Не удалось определить папку клиента".to_string())?;
+        Ok(dir.join(".proxmarkstudio"))
+    }
+
+    pub fn safe_write_mifare(
+        &self,
+        dump_path: &str,
+        key_path: Option<&str>,
+        force: bool,
+        confirm: bool,
+    ) -> Result<SafeWriteReport, String> {
+        if !confirm {
+            return Err("Safe Write требует confirm=true".into());
+        }
+        let _run_guard = self
+            .run_lock
+            .lock()
+            .map_err(|_| "Команда уже выполняется".to_string())?;
+        let session = self.ensure_session()?;
+        if session.is_offline() {
+            return Err("Клиент в OFFLINE-режиме: плата не найдена".into());
+        }
+        let home = self.client_home()?;
+        safe_write::safe_write_mifare(&session, dump_path, key_path, force, &home, &self.dumps_dir)
+    }
+
+    pub fn safe_write_ndef_file(
+        &self,
+        payload_path: &str,
+        confirm: bool,
+    ) -> Result<SafeWriteReport, String> {
+        if !confirm {
+            return Err("Safe Write требует confirm=true".into());
+        }
+        let _run_guard = self
+            .run_lock
+            .lock()
+            .map_err(|_| "Команда уже выполняется".to_string())?;
+        let session = self.ensure_session()?;
+        if session.is_offline() {
+            return Err("Клиент в OFFLINE-режиме: плата не найдена".into());
+        }
+        let home = self.client_home()?;
+        safe_write::safe_write_ndef_file(&session, Path::new(payload_path), &home, &self.dumps_dir)
+    }
+
+    pub fn safe_write_ndef_record(
+        &self,
+        payload: &NdefPayload,
+        confirm: bool,
+    ) -> Result<SafeWriteReport, String> {
+        if !confirm {
+            return Err("Safe Write требует confirm=true".into());
+        }
+        let _run_guard = self
+            .run_lock
+            .lock()
+            .map_err(|_| "Команда уже выполняется".to_string())?;
+        let session = self.ensure_session()?;
+        if session.is_offline() {
+            return Err("Клиент в OFFLINE-режиме: плата не найдена".into());
+        }
+        let home = self.client_home()?;
+        safe_write::safe_write_ndef_record(&session, payload, &home, &self.dumps_dir)
+    }
+
+    pub fn key_recover(
+        &self,
+        request: &KeyRecoveryRequest,
+        timeout_secs: Option<u64>,
+        confirm: bool,
+    ) -> Result<CommandResult, String> {
+        if !confirm {
+            return Err("Восстановление ключей требует confirm=true".into());
+        }
+        let command = key_recovery::build_command(request)?;
+        self.run_command(&command, timeout_secs, true)
     }
 
     pub fn shutdown(&self) {

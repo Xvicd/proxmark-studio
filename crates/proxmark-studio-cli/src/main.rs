@@ -43,6 +43,11 @@ enum Commands {
     },
     /// Audit MIFARE Classic access conditions.
     Acl { path: String },
+    /// Safe Write operations.
+    SafeWrite {
+        #[command(subcommand)]
+        command: SafeWriteCommands,
+    },
     /// Dictionary operations.
     Dict {
         #[command(subcommand)]
@@ -76,6 +81,26 @@ enum DumpCommands {
         path: String,
         #[arg(long)]
         output: Option<String>,
+    },
+}
+
+#[derive(Subcommand)]
+enum SafeWriteCommands {
+    /// Safe Write a MIFARE Classic dump.
+    Mifare {
+        path: String,
+        #[arg(long)]
+        key: Option<String>,
+        #[arg(long)]
+        force: bool,
+        #[arg(long)]
+        confirm: bool,
+    },
+    /// Safe Write an NDEF payload file.
+    Ndef {
+        path: String,
+        #[arg(long)]
+        confirm: bool,
     },
 }
 
@@ -134,6 +159,15 @@ fn main() {
             DumpCommands::ExportCu { path, output } => dumps_export(&ops, &path, output.as_deref()),
         },
         Commands::Acl { path } => acl(&ops, &path),
+        Commands::SafeWrite { command } => match command {
+            SafeWriteCommands::Mifare {
+                path,
+                key,
+                force,
+                confirm,
+            } => safe_write_mifare(&ops, &path, key.as_deref(), force, confirm),
+            SafeWriteCommands::Ndef { path, confirm } => safe_write_ndef(&ops, &path, confirm),
+        },
         Commands::Dict { command } => match command {
             DictCommands::List => dict_list(&ops),
             DictCommands::Read { id, limit } => dict_read(&ops, id, limit),
@@ -293,6 +327,54 @@ fn acl(ops: &Ops, path: &str) -> Result<Output, String> {
             audit.counts.bad, audit.counts.warn, audit.counts.info, findings
         ),
     })
+}
+
+fn safe_write_mifare(
+    ops: &Ops,
+    path: &str,
+    key: Option<&str>,
+    force: bool,
+    confirm: bool,
+) -> Result<Output, String> {
+    let report = ops.safe_write_mifare(path, key, force, confirm)?;
+    let value = to_value(&report)?;
+    Ok(Output {
+        value,
+        human: safe_write_human(&report),
+    })
+}
+
+fn safe_write_ndef(ops: &Ops, path: &str, confirm: bool) -> Result<Output, String> {
+    let report = ops.safe_write_ndef_file(path, confirm)?;
+    let value = to_value(&report)?;
+    Ok(Output {
+        value,
+        human: safe_write_human(&report),
+    })
+}
+
+fn safe_write_human(report: &proxmark_studio_ops::SafeWriteReport) -> String {
+    let steps = report
+        .steps
+        .iter()
+        .map(|step| {
+            format!(
+                "{} {}: {}",
+                if step.ok { "ok" } else { "FAIL" },
+                step.label,
+                step.message
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!(
+        "{}\nbackup: {}\nverify: {}\nrolled_back: {}\n{}",
+        report.message,
+        report.backup.as_deref().unwrap_or("—"),
+        report.verify.as_deref().unwrap_or("—"),
+        report.rolled_back,
+        steps
+    )
 }
 
 fn dict_list(ops: &Ops) -> Result<Output, String> {

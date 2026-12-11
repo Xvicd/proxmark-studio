@@ -141,6 +141,31 @@ fn call_tool(ops: &Ops, name: &str, args: &Value) -> Result<Value, String> {
         }
         "hf_search" => run_search(ops, "hf search", args),
         "lf_search" => run_search(ops, "lf search", args),
+        "safe_write_mifare" => {
+            let path = arg_str(args, "path")?;
+            let key_path = args.get("key_path").and_then(Value::as_str);
+            let force = arg_bool(args, "force").unwrap_or(false);
+            let confirm = arg_bool(args, "confirm").unwrap_or(false);
+            to_value(ops.safe_write_mifare(&path, key_path, force, confirm)?)
+        }
+        "safe_write_ndef_file" => {
+            let path = arg_str(args, "path")?;
+            let confirm = arg_bool(args, "confirm").unwrap_or(false);
+            to_value(ops.safe_write_ndef_file(&path, confirm)?)
+        }
+        "safe_write_ndef_record" => {
+            let payload: proxmark_studio_ops::NdefPayload =
+                serde_json::from_value(args.clone()).map_err(|error| error.to_string())?;
+            let confirm = arg_bool(args, "confirm").unwrap_or(false);
+            to_value(ops.safe_write_ndef_record(&payload, confirm)?)
+        }
+        "key_recover" => {
+            let request: proxmark_studio_ops::KeyRecoveryRequest =
+                serde_json::from_value(args.clone()).map_err(|error| error.to_string())?;
+            let timeout = arg_u64(args, "timeout_secs");
+            let confirm = arg_bool(args, "confirm").unwrap_or(false);
+            to_value(ops.key_recover(&request, timeout, confirm)?)
+        }
         "dump_list" => Ok(to_value(ops.list_dumps())?),
         "dump_read" => {
             let path = arg_str(args, "path")?;
@@ -266,6 +291,73 @@ fn tool_definitions() -> Vec<Value> {
                     "confirm": { "type": "boolean", "description": "Required for writes and unknown commands" }
                 }),
                 &["command"],
+            ),
+        ),
+        tool(
+            "safe_write_mifare",
+            "Safe Write a MIFARE Classic dump: backup, size/UID check, restore, verify, rollback on failure. Requires confirm=true.",
+            schema(
+                json!({
+                    "path": { "type": "string", "description": "MIFARE dump path" },
+                    "key_path": { "type": "string", "description": "Optional key file; a default FFFFFFFFFFFF key file is generated when omitted" },
+                    "force": { "type": "boolean", "description": "Pass --force to hf mf restore" },
+                    "confirm": { "type": "boolean", "description": "Must be true to write the card" }
+                }),
+                &["path", "confirm"],
+            ),
+        ),
+        tool(
+            "safe_write_ndef_file",
+            "Safe Write an NDEF payload file to an NTAG/Ultralight tag: backup, UID check, write, verify, rollback on failure. Requires confirm=true.",
+            schema(
+                json!({
+                    "path": { "type": "string", "description": "NDEF payload file" },
+                    "confirm": { "type": "boolean", "description": "Must be true to write the tag" }
+                }),
+                &["path", "confirm"],
+            ),
+        ),
+        tool(
+            "safe_write_ndef_record",
+            "Build a Text/URL/vCard/WiFi NDEF record and Safe Write it to an NTAG/Ultralight tag. Requires confirm=true.",
+            schema(
+                json!({
+                    "kind": { "type": "string", "enum": ["text", "url", "vcard", "wifi"] },
+                    "text": { "type": "string" },
+                    "lang": { "type": "string" },
+                    "url": { "type": "string" },
+                    "name": { "type": "string" },
+                    "phone": { "type": "string" },
+                    "email": { "type": "string" },
+                    "org": { "type": "string" },
+                    "ssid": { "type": "string" },
+                    "password": { "type": "string" },
+                    "auth": { "type": "string" },
+                    "confirm": { "type": "boolean", "description": "Must be true to write the tag" }
+                }),
+                &["kind", "confirm"],
+            ),
+        ),
+        tool(
+            "key_recover",
+            "Run a MIFARE Classic key recovery mode: dictionary, autopwn, darkside, nested, hardnested or staticnested. Requires confirm=true.",
+            schema(
+                json!({
+                    "mode": { "type": "string", "enum": ["dictionary", "autopwn", "darkside", "nested", "hardnested", "staticnested"] },
+                    "size": { "type": "string", "enum": ["1k", "2k", "4k", "mini"] },
+                    "dictionary": { "type": "string", "description": "Dictionary path for mode=dictionary" },
+                    "block": { "type": "string", "description": "Input block for nested/hardnested/staticnested" },
+                    "key_type": { "type": "string", "enum": ["A", "B"] },
+                    "known_key": { "type": "string", "description": "Known 12-hex key for nested/hardnested/staticnested" },
+                    "target_block": { "type": "string", "description": "Target block for nested/hardnested" },
+                    "target_key_type": { "type": "string", "enum": ["A", "B"] },
+                    "slow": { "type": "boolean", "description": "Pass --slow to hardnested" },
+                    "dump_keys": { "type": "boolean", "description": "Add --dump/--dumpkeys" },
+                    "extra": { "type": "string", "description": "Extra raw arguments" },
+                    "timeout_secs": { "type": "integer", "minimum": 1, "maximum": 3600 },
+                    "confirm": { "type": "boolean", "description": "Must be true to run the recovery" }
+                }),
+                &["mode", "confirm"],
             ),
         ),
         tool(

@@ -28,7 +28,6 @@
 
 ## Следующие этапы
 
-- MCP/CLI: Safe Write, NDEF и восстановление ключей через `proxmark-studio-ops`.
 - Перевести Tauri-команды на `proxmark-studio-ops`, чтобы GUI, CLI и MCP использовали один код.
 - Flipper import/export (`.nfc`, `.rfid`).
 - PDF/HTML-отчёты по Safe Write и операциям.

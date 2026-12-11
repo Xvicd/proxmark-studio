@@ -44,6 +44,11 @@ proxmark-studio-cli dumps export-cu "dump.bin" --output "cu-BA1A3633.json"
 # ACL
 proxmark-studio-cli acl "C:\path\dump.bin"
 
+# Safe Write
+proxmark-studio-cli safe-write mifare "C:\path\dump.bin" --confirm
+proxmark-studio-cli safe-write mifare "C:\path\dump.bin" --key "C:\path\key.bin" --force --confirm
+proxmark-studio-cli safe-write ndef "C:\path\ndef.bin" --confirm
+
 # Словари
 proxmark-studio-cli dict list
 proxmark-studio-cli dict read 1 --limit 100

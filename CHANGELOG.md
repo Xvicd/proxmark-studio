@@ -11,6 +11,7 @@
 - `proxmark-studio-ops` — общие операции для CLI и MCP.
 - `proxmark-studio-cli` — headless-команды, дампы, ACL и словари с `--json`.
 - `proxmark-studio-mcp` — локальный MCP-сервер по stdio: `pm3_run`, `hf_search`, `dump_*`, `acl_audit`, словари; записи требуют `confirm: true`.
+- MCP/CLI: Safe Write MIFARE/NDEF и `key_recover` (dictionary/autopwn/darkside/nested/hardnested/staticnested).
 - Документация `docs/MCP.md` и `docs/CLI.md`.
 
 ### Исправлено
