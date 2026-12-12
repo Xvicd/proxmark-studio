@@ -103,6 +103,7 @@ export function useReadCardWizard(options: {
   const stageRef = useRef<Stage | null>(null);
   const tokenRef = useRef(0);
   const runningRef = useRef(false);
+  const watchdogRef = useRef<number | null>(null);
   const tRef = useRef(t);
   const finishRef = useRef<(success: boolean, message: string) => void>(
     () => {},
@@ -130,6 +131,17 @@ export function useReadCardWizard(options: {
     setState((prev) => ({ ...prev, logs: next }));
   }, []);
 
+  const clearWatchdog = useCallback(() => {
+    if (watchdogRef.current !== null) {
+      window.clearTimeout(watchdogRef.current);
+      watchdogRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearWatchdog();
+  }, [clearWatchdog]);
+
   const launch = useCallback((command: string, stage: Stage) => {
     const token = tokenRef.current + 1;
     tokenRef.current = token;
@@ -138,6 +150,25 @@ export function useReadCardWizard(options: {
     activeJobRef.current = null;
     captureRef.current = true;
     runningRef.current = true;
+    clearWatchdog();
+    watchdogRef.current = window.setTimeout(
+      () => {
+        if (tokenRef.current !== token || stageRef.current !== stage) return;
+        captureRef.current = false;
+        pendingCommandRef.current = null;
+        activeJobRef.current = null;
+        stageRef.current = null;
+        tokenRef.current += 1;
+        runningRef.current = false;
+        watchdogRef.current = null;
+        setState((prev) => ({
+          ...prev,
+          phase: "error",
+          error: tRef.current("wizard.timeout"),
+        }));
+      },
+      stage === "scan" ? 60_000 : 120_000,
+    );
 
     call<number>("run_command", { command })
       .then((id) => {
@@ -150,6 +181,7 @@ export function useReadCardWizard(options: {
       })
       .catch((error) => {
         if (tokenRef.current !== token) return;
+        clearWatchdog();
         captureRef.current = false;
         pendingCommandRef.current = null;
         activeJobRef.current = null;
@@ -162,11 +194,12 @@ export function useReadCardWizard(options: {
           error: errorText(error),
         }));
       });
-  }, []);
+  }, [clearWatchdog]);
 
   const finish = useCallback(
     (success: boolean, message: string) => {
       const stage = stageRef.current;
+      clearWatchdog();
       captureRef.current = false;
       pendingCommandRef.current = null;
       activeJobRef.current = null;
@@ -229,7 +262,7 @@ export function useReadCardWizard(options: {
         return;
       }
     },
-    [launch],
+    [clearWatchdog, launch],
   );
 
   useEffect(() => {
@@ -319,6 +352,7 @@ export function useReadCardWizard(options: {
   }, [launch, session]);
 
   const reset = useCallback(() => {
+    clearWatchdog();
     captureRef.current = false;
     activeJobRef.current = null;
     pendingCommandRef.current = null;
@@ -327,7 +361,7 @@ export function useReadCardWizard(options: {
     logRef.current = [];
     runningRef.current = false;
     setState(INITIAL_STATE);
-  }, []);
+  }, [clearWatchdog]);
 
   return { state, running, start, reset };
 }
