@@ -87,6 +87,7 @@
 - HTML-отчёт: диалог «Сохранить отчёт» открывается; отмена не роняет приложение.
 - Мастер «Прочитать карту» на mock-клиенте: `hf search` → `hf mf dump` → «Дамп сохранён в библиотеку»; «Проверить ключи» открывает Recovery с уже подставленной картой.
 - Мастер «Безопасная запись» на mock: backup → tag check → restore → verify, `success: true`; путь с пробелом (`Proxmark Studio`) сработал через staging-копию.
+- Реальный Safe Write через GUI 0.4.2: backup → tag check → restore → verify, success; verify = target = backup (`935B…950F61`), использован `hf-mf-D47D083F-dump-001.bin`.
 - Safe Write: откат при ошибке показывается отдельно; offline/busy блокируют запись; выбранный key-файл переносится в мастер; retry обновляет список.
 - Мастер «Прочитать карту» на реальной плате: `hf search` завис на ISO14443-B (`Communicating with Proxmark3 device failed`); после HF-операций плате нужен физический replug USB. Это аппаратная проблема, не мастера.
 - `npm run tauri:build` 0.4.2 — успешно; GUI Safe Write/key recovery/ACL переведены на ops, установщики собраны.
