@@ -51,7 +51,7 @@ pub struct NdefPayload {
 }
 
 pub fn cli_path(path: &str) -> Result<String, String> {
-    let normalized = paths::command_path(Path::new(path));
+    let normalized = paths::staged_command_path(Path::new(path))?;
     let text = normalized.to_string_lossy().into_owned();
     if text.chars().any(char::is_whitespace) {
         return Err(

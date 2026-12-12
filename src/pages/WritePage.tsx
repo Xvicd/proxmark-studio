@@ -13,6 +13,7 @@ import {
 
 import { call } from "../api";
 import { buildSafeWriteReport } from "../lib/report";
+import SafeWriteWizard from "../components/SafeWriteWizard";
 import type {
   DumpComparison,
   DumpFile,
@@ -26,6 +27,8 @@ type Props = {
   session: SessionState | null;
   jobs: Record<number, Job>;
   expert?: boolean;
+  onConnect?: () => void;
+  onOpenLibrary?: () => void;
 };
 
 type Status = { kind: "success" | "error" | "info"; text: string } | null;
@@ -60,7 +63,14 @@ function isMifareDump(dump: DumpFile): boolean {
   );
 }
 
-export default function WritePage({ t, session, jobs, expert = false }: Props) {
+export default function WritePage({
+  t,
+  session,
+  jobs,
+  expert = false,
+  onConnect,
+  onOpenLibrary,
+}: Props) {
   const [dumps, setDumps] = useState<DumpFile[]>([]);
   const [loading, setLoading] = useState(false);
   const [running, setRunning] = useState(false);
@@ -72,6 +82,7 @@ export default function WritePage({ t, session, jobs, expert = false }: Props) {
   const safeBusyRef = useRef(false);
   const [safeReport, setSafeReport] = useState<SafeWriteReport | null>(null);
   const [comparison, setComparison] = useState<DumpComparison | null>(null);
+  const [safeWizardOpen, setSafeWizardOpen] = useState(false);
   const [status, setStatus] = useState<Status>(null);
   const [lines, setLines] = useState<string[]>([]);
   const [showConsole, setShowConsole] = useState(true);
@@ -507,6 +518,15 @@ export default function WritePage({ t, session, jobs, expert = false }: Props) {
                 {t("write.noSession")}
               </span>
             )}
+            <button
+              type="button"
+              className="btn primary small"
+              onClick={() => setSafeWizardOpen(true)}
+              disabled={globalBusy}
+            >
+              <ShieldCheck size={14} />
+              {t("safeWizard.title")}
+            </button>
             <button
               type="button"
               className="btn ghost small"
@@ -967,6 +987,24 @@ export default function WritePage({ t, session, jobs, expert = false }: Props) {
           </div>
         )}
       </section>
+
+      {safeWizardOpen ? (
+        <SafeWriteWizard
+          open
+          onClose={() => setSafeWizardOpen(false)}
+          session={session}
+          t={t}
+          expert={expert}
+          initialDumpPath={dumpPath || null}
+          initialKeyPath={keyPath || null}
+          busy={globalBusy}
+          onConnect={onConnect ?? (() => {})}
+          onOpenLibrary={() => {
+            setSafeWizardOpen(false);
+            onOpenLibrary?.();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

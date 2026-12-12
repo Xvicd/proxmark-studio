@@ -161,6 +161,10 @@ fn respond(command: &str) -> String {
         return "[+] Mock MIFARE Classic dump: 1024 bytes, 16 sectors\n".to_string();
     }
 
+    if lower.starts_with("hf mf restore") {
+        return "[+] Restore: ok (mock)\n".to_string();
+    }
+
     if lower.starts_with("hf mf chk") {
         return r#"[=] Checking sector 0 key A... FFFFFFFFFFFF
 [=] Checking sector 1 key A... FFFFFFFFFFFF
@@ -271,6 +275,7 @@ fn dump_path(command: &str) -> PathBuf {
         }
     }
     let base = base.unwrap_or_else(|| "hf-mf-04A21B2C-dump".to_string());
+    let direct = base.starts_with("safe-mf-") || base.starts_with("safe-ndef-");
     let mut path = PathBuf::from(base);
     if path.extension().is_none() {
         path.set_extension("bin");
@@ -279,7 +284,11 @@ fn dump_path(command: &str) -> PathBuf {
         path
     } else {
         let home = env::var("HOME").unwrap_or_else(|_| ".".to_string());
-        PathBuf::from(home).join("dumps").join(path)
+        if direct {
+            PathBuf::from(home).join(path)
+        } else {
+            PathBuf::from(home).join("dumps").join(path)
+        }
     }
 }
 

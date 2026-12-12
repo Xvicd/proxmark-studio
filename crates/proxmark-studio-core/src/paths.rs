@@ -385,6 +385,41 @@ pub fn command_path(path: &Path) -> PathBuf {
     path.to_path_buf()
 }
 
+/// Normalize a path for the Iceman CLI. If the path still contains spaces
+/// (for example because 8.3 short names are disabled), copy the file to a
+/// staging directory with a space-free name so the CLI can read it.
+pub fn staged_command_path(path: &Path) -> Result<PathBuf, String> {
+    let normalized = command_path(path);
+    if !normalized
+        .to_string_lossy()
+        .chars()
+        .any(char::is_whitespace)
+    {
+        return Ok(normalized);
+    }
+
+    let file_name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| "Не удалось определить имя файла для клиента".to_string())?;
+    let safe_name = file_name.replace(' ', "_");
+    let staging = std::env::temp_dir().join("proxmark-studio");
+    std::fs::create_dir_all(&staging)
+        .map_err(|error| format!("Не удалось создать staging-каталог: {error}"))?;
+    let target = staging.join(format!("{}-{safe_name}", std::process::id()));
+    std::fs::copy(path, &target)
+        .map_err(|error| format!("Не удалось подготовить файл для клиента: {error}"))?;
+
+    let staged = command_path(&target);
+    if staged.to_string_lossy().chars().any(char::is_whitespace) {
+        return Err(
+            "Не удалось подготовить путь без пробелов для клиента. Переместите файл в путь без пробелов."
+                .into(),
+        );
+    }
+    Ok(staged)
+}
+
 pub fn open_path(path: &Path) -> Result<(), String> {
     #[cfg(windows)]
     {

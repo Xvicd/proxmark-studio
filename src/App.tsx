@@ -733,6 +733,8 @@ export default function App() {
               session={session}
               jobs={jobs}
               expert={settings.expert_mode}
+              onConnect={() => void connect()}
+              onOpenLibrary={() => setPage("library")}
             />
           )}
           {page === "tools" && (

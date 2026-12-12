@@ -235,7 +235,7 @@ fn write_session(state: &AppState) -> Result<Arc<Pm3Session>, String> {
 }
 
 fn cli_path(path: &str) -> Result<String, String> {
-    let normalized = paths::command_path(std::path::Path::new(path));
+    let normalized = paths::staged_command_path(std::path::Path::new(path))?;
     let text = normalized.to_string_lossy().into_owned();
     if text.chars().any(char::is_whitespace) {
         return Err(
@@ -610,7 +610,16 @@ pub fn pick_data_file() -> Option<String> {
 
 #[tauri::command]
 pub fn short_path(path: String) -> Result<String, String> {
-    cli_path(&path)
+    let text = paths::command_path(std::path::Path::new(&path))
+        .to_string_lossy()
+        .into_owned();
+    if text.chars().any(char::is_whitespace) {
+        return Err(
+            "Путь содержит пробелы, а клиент не понимает кавычки. Переместите файл в путь без пробелов."
+                .into(),
+        );
+    }
+    Ok(text)
 }
 
 #[tauri::command]
