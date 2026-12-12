@@ -69,6 +69,9 @@ export default function App() {
   const [page, setPage] = useState<Page>("device");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pendingDump, setPendingDump] = useState<string | null>(null);
+  const [dictTab, setDictTab] = useState<"dictionaries" | "recovery" | null>(
+    null,
+  );
   const [catalog, setCatalog] = useState<CatalogResult | null>(null);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   const [ports, setPorts] = useState<PortInfo[]>([]);
@@ -665,6 +668,10 @@ export default function App() {
               onPickClient={() => void pickClientFile()}
               onRun={(command) => void runCommand(command)}
               onNavigate={setPage}
+              onOpenRecovery={() => {
+                setDictTab("recovery");
+                setPage("dictionaries");
+              }}
             />
           )}
           {page === "console" && (
@@ -714,6 +721,8 @@ export default function App() {
               session={session}
               onConnect={() => setPage("device")}
               onNavigate={setPage}
+              initialTab={dictTab ?? undefined}
+              onInitialTabConsumed={() => setDictTab(null)}
               expert={settings.expert_mode}
             />
           )}

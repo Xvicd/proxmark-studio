@@ -24,7 +24,7 @@ A Windows desktop studio for **Proxmark3 Easy / RDV4**. It does not reimplement 
 - T5577/LF tools: detect, dump, read/write block, restore, `--verify`.
 - Trace Viewer and a basic signal graph.
 - Built-in and user recipes, dictionaries, firmware flashing wizard.
-- **Usability**: Beginner/Expert mode, onboarding, command palette (search button / `F2`), error hints, visual sector map, HTML reports and drag & drop.
+- **Usability**: Beginner/Expert mode, onboarding, "Read card" wizard, command palette (search button / `F2`), error hints, visual sector map, HTML reports and drag & drop.
 - RU/EN UI, dark/light themes.
 
 ## Automation

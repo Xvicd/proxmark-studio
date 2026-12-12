@@ -6,6 +6,7 @@ import {
   FolderOpen,
   Power,
   PowerOff,
+  Radar,
   Radio,
   RefreshCw,
   ScanLine,
@@ -27,6 +28,7 @@ import type {
 import { parseDeviceInfo } from "../lib/deviceInfo";
 import { parseDiagnostics } from "../lib/diagnostics";
 import Onboarding, { type OnboardingStep } from "../components/Onboarding";
+import ReadCardWizard from "../components/ReadCardWizard";
 
 type Props = {
   settings: AppSettings;
@@ -43,6 +45,7 @@ type Props = {
   onPickClient: () => void;
   onRun: (command: string) => void;
   onNavigate: (page: Page) => void;
+  onOpenRecovery: () => void;
 };
 
 function portLabel(port: PortInfo): string {
@@ -70,6 +73,7 @@ export default function DevicePage({
   onPickClient,
   onRun,
   onNavigate,
+  onOpenRecovery,
 }: Props) {
   const info = useMemo(() => parseDeviceInfo(lines), [lines]);
   const diagnostics = useMemo(() => parseDiagnostics(lines), [lines]);
@@ -96,6 +100,7 @@ export default function DevicePage({
       return true;
     }
   });
+  const [wizardOpen, setWizardOpen] = useState(false);
 
   const dismissOnboarding = () => {
     try {
@@ -159,6 +164,16 @@ export default function DevicePage({
                 v{appInfo?.version ?? "0.3.0"}
               </span>
             )}
+          </div>
+          <div className="hero-actions">
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => setWizardOpen(true)}
+            >
+              <Radar size={16} />
+              {t("wizard.open")}
+            </button>
           </div>
         </div>
         <div className={`device-orb ${session ? "online" : ""}`}>
@@ -500,6 +515,23 @@ export default function DevicePage({
           )}
         </section>
       </div>
+
+      <ReadCardWizard
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        session={session}
+        t={t}
+        expert={settings.expert_mode}
+        onConnect={onConnect}
+        onOpenLibrary={() => {
+          setWizardOpen(false);
+          onNavigate("library");
+        }}
+        onOpenRecovery={() => {
+          setWizardOpen(false);
+          onOpenRecovery();
+        }}
+      />
     </div>
   );
 }

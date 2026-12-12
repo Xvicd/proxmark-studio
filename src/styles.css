@@ -553,6 +553,13 @@ pre,
   margin-top: 16px;
 }
 
+.hero-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
 .device-orb {
   position: relative;
   width: 130px;

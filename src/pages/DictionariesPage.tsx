@@ -32,6 +32,8 @@ type Props = {
   session: SessionState | null;
   onConnect: () => void;
   onNavigate?: (page: Page) => void;
+  initialTab?: "dictionaries" | "recovery";
+  onInitialTabConsumed?: () => void;
   expert?: boolean;
 };
 
@@ -97,9 +99,16 @@ export default function DictionariesPage({
   session,
   onConnect,
   onNavigate,
+  initialTab,
+  onInitialTabConsumed,
   expert = false,
 }: Props) {
   const [tab, setTab] = useState<"dictionaries" | "recovery">("dictionaries");
+  useEffect(() => {
+    if (!initialTab) return;
+    setTab(initialTab);
+    onInitialTabConsumed?.();
+  }, [initialTab, onInitialTabConsumed]);
   useEffect(() => {
     document.querySelector(".content")?.scrollTo({ top: 0 });
   }, [tab]);

@@ -254,6 +254,21 @@ export default function KeysPage({
       });
   }, []);
 
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("proxmarkstudio.pendingCard");
+      if (!raw) return;
+      window.localStorage.removeItem("proxmarkstudio.pendingCard");
+      const parsed = JSON.parse(raw) as CardInfo;
+      if (parsed && typeof parsed === "object" && (parsed.uid || parsed.type)) {
+        setCard(parsed);
+        setStatus({ kind: "success", text: t("keys.scanDone") });
+      }
+    } catch {
+      // Ignore a malformed or stale pending card.
+    }
+  }, [t]);
+
   const appendLog = useCallback((line: string) => {
     const next = [...logRef.current, line].slice(-3000);
     logRef.current = next;
