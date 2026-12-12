@@ -3,7 +3,7 @@
 [![CI](https://github.com/xvicd/proxmark-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/xvicd/proxmark-studio/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-lightgrey.svg)](#требования)
-[![Version](https://img.shields.io/badge/version-0.4.1-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.4.2-green.svg)](CHANGELOG.md)
 
 Графическая среда для **Proxmark3 Easy / RDV4** на Windows. Приложение не реализует RFID-протоколы само — оно запускает официальный клиент **Iceman** (`proxmark3.exe`) и работает с ним через stdin/stdout. Это даёт доступ ко всем командам клиента без дублирования RFID-стека.
 
@@ -55,12 +55,12 @@
 
 ### Из релиза
 
-1. Скачайте `Proxmark Studio_0.4.1_x64-setup.exe` (per-user, `%LOCALAPPDATA%`, без администратора) или `.msi` (per-machine, `Program Files`, нужен администратор).
+1. Скачайте `Proxmark.Studio_0.4.2_x64-setup.exe` (per-user, `%LOCALAPPDATA%`, без администратора) или `.msi` (per-machine, `Program Files`, нужен администратор).
 2. Установите и запустите.
 3. Укажите путь к `proxmark3.exe` и COM-порт в настройках.
 4. Подключитесь и обновите каталог команд.
 
-Установщики пока не подписаны — сверяйте SHA256 с релизом. Портативного ZIP в 0.4.1 нет.
+Установщики пока не подписаны — сверяйте SHA256 с релизом. Портативного ZIP в 0.4.2 нет.
 
 ### Из исходников
 

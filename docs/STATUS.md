@@ -89,10 +89,11 @@
 - Мастер «Безопасная запись» на mock: backup → tag check → restore → verify, `success: true`; путь с пробелом (`Proxmark Studio`) сработал через staging-копию.
 - Реальный Safe Write через GUI 0.4.2: backup → tag check → restore → verify, success; verify = target = backup (`935B…950F61`), использован `hf-mf-D47D083F-dump-001.bin`.
 - Safe Write: откат при ошибке показывается отдельно; offline/busy блокируют запись; выбранный key-файл переносится в мастер; retry обновляет список.
-- Мастер «Прочитать карту» на реальной плате: `hf search` завис на ISO14443-B (`Communicating with Proxmark3 device failed`); после HF-операций плате нужен физический replug USB. Это аппаратная проблема, не мастера.
+- Реальная плата после replug USB: `hf search` и `hf mf dump` работают; Safe Write прошёл. Мастер «Прочитать карту» полностью проверен на mock.
 - `npm run tauri:build` 0.4.2 — успешно; GUI Safe Write/key recovery/ACL переведены на ops, установщики собраны.
 - GUI 0.4.2 установлен локально; версия и БД на месте.
 - GitHub Release `v0.4.1` — ассеты проверены по размеру и SHA256.
+- GitHub Release `v0.4.2` — опубликован: https://github.com/Xvicd/proxmark-studio/releases/tag/v0.4.2; setup 4 120 619 B SHA256 `B423B1D5220F569DCF5201EC7B1DBD2FD5236DF1885331F25DAAD4F63E59039A`; MSI 5 591 040 B SHA256 `509914C8C91E4612E8CB5397FB82C67BD432D2F55F9691F78F4A73320D4CF35F`; скачанные ассеты совпали по SHA256.
 - Rust-тесты: 34 unit + 1 integration через mock — успешно.
 - `npm audit --omit=dev` — 0 уязвимостей; `cargo audit` — 0 уязвимостей, предупреждение `chrono` (transitive Tauri) подавлено в `.cargo/audit.toml`.
 - Реальная сессия с клиентом v4.23346 и Proxmark3 Easy на COM8 — успешно: `hw version`, `hw status`, `hw tune`, `hf search`, `hf mf info`, `hf mf chk`, `hf mf autopwn`, `lf em 410x clone`.

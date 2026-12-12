@@ -47,12 +47,12 @@ The Iceman client and firmware are **not bundled**; they are separate GPL-3.0 co
 
 From a release:
 
-1. Download `Proxmark Studio_0.4.1_x64-setup.exe` (per-user, `%LOCALAPPDATA%`, no admin) or `.msi` (per-machine, `Program Files`, admin required).
+1. Download `Proxmark.Studio_0.4.2_x64-setup.exe` (per-user, `%LOCALAPPDATA%`, no admin) or `.msi` (per-machine, `Program Files`, admin required).
 2. Install and launch.
 3. Set the `proxmark3.exe` path and COM port.
 4. Connect and refresh the command catalog.
 
-Installers are unsigned — verify SHA256 against the release. There is no portable ZIP in 0.4.1.
+Installers are unsigned — verify SHA256 against the release. There is no portable ZIP in 0.4.2.
 
 From source:
 
